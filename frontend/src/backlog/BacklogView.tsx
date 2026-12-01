@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { createStory, fetchStories, type Story } from "../api/stories";
+import { StoryItem } from "./StoryItem";
 
 export function BacklogView() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -85,10 +86,16 @@ export function BacklogView() {
       ) : (
         <ul aria-label="Tarinat">
           {stories.map((story) => (
-            <li key={story.id}>
-              <strong>{story.title}</strong>
-              {story.description && <p>{story.description}</p>}
-            </li>
+            <StoryItem
+              key={story.id}
+              story={story}
+              onUpdated={(updated) =>
+                setStories((current) =>
+                  current.map((item) => (item.id === updated.id ? updated : item)),
+                )
+              }
+              onDeleted={(id) => setStories((current) => current.filter((item) => item.id !== id))}
+            />
           ))}
         </ul>
       )}

@@ -5,12 +5,21 @@ from collections.abc import Sequence
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from api.adr.models import Adr
-from api.adr.schemas import AdrCreate
+from api.adr.lifecycle import STATUS_LABELS, can_edit, can_transition
+from api.adr.models import Adr, AdrStatus
+from api.adr.schemas import AdrCreate, AdrStatusChange, AdrUpdate, format_identifier
 
 # Transaktiokohtaisen lukon avain ADR-numeroinnille (ADR-005). Mielivaltainen,
 # mutta pysyvä: sama luku kaikissa prosesseissa.
 ADR_NUMBERING_LOCK = 1_001
+
+
+class AdrConflictError(Exception):
+    """Pyyntö ei sovi ADR:n nykyiseen tilaan (HTTP 409)."""
+
+
+class InvalidReplacementError(Exception):
+    """Korvaavaksi annettu ADR ei kelpaa (HTTP 422)."""
 
 
 def create_adr(session: Session, data: AdrCreate) -> Adr:
@@ -21,7 +30,9 @@ def create_adr(session: Session, data: AdrCreate) -> Adr:
     """
     session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": ADR_NUMBERING_LOCK})
     next_number = session.scalar(select(func.coalesce(func.max(Adr.number), 0) + 1))
-    adr = Adr(number=next_number, **data.model_dump())
+    # Luonti on myös ensimmäinen tilamuutos (Ehdotettu), joten aikaleimat ovat samat.
+    now = session.scalar(select(func.clock_timestamp()))
+    adr = Adr(number=next_number, created_at=now, status_changed_at=now, **data.model_dump())
     session.add(adr)
     session.commit()
     session.refresh(adr)
@@ -33,5 +44,51 @@ def list_adrs(session: Session) -> Sequence[Adr]:
     return session.scalars(select(Adr).order_by(Adr.number)).all()
 
 
-def get_adr(session: Session, number: int) -> Adr | None:
-    return session.scalar(select(Adr).where(Adr.number == number))
+def get_adr(session: Session, number: int, *, for_update: bool = False) -> Adr | None:
+    query = select(Adr).where(Adr.number == number)
+    if for_update:
+        query = query.with_for_update()
+    return session.scalar(query)
+
+
+def update_adr(session: Session, adr: Adr, data: AdrUpdate) -> Adr:
+    """Päivittää ehdotetun ADR:n sisällön. Muissa tiloissa muokkaus on estetty (ADR-007)."""
+    if not can_edit(adr.status):
+        session.rollback()
+        raise AdrConflictError(
+            f"Vain ehdotettua ADR:ää voi muokata. {format_identifier(adr.number)} on tilassa "
+            f"{STATUS_LABELS[adr.status]}; muuta päätöstä korvaamalla se uudella ADR:llä."
+        )
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(adr, field, value)
+    session.commit()
+    session.refresh(adr)
+    return adr
+
+
+def change_status(session: Session, adr: Adr, change: AdrStatusChange) -> Adr:
+    """Vaihtaa tilan ja tallentaa vaihtohetken (A-02)."""
+    if not can_transition(adr.status, change.status):
+        session.rollback()
+        raise AdrConflictError(
+            f"Tilaa ei voi vaihtaa: {STATUS_LABELS[adr.status]} → "
+            f"{STATUS_LABELS[change.status]} ei ole sallittu."
+        )
+    if change.status is AdrStatus.SUPERSEDED:
+        _check_replacement(session, adr, change.superseded_by)
+    adr.status = change.status
+    adr.superseded_by = change.superseded_by
+    adr.status_changed_at = func.clock_timestamp()
+    session.commit()
+    session.refresh(adr)
+    return adr
+
+
+def _check_replacement(session: Session, adr: Adr, replacement_number: int | None) -> None:
+    if replacement_number == adr.number:
+        session.rollback()
+        raise InvalidReplacementError("ADR ei voi korvata itseään.")
+    replacement = get_adr(session, replacement_number) if replacement_number else None
+    if replacement is None or replacement.status is not AdrStatus.ACCEPTED:
+        session.rollback()
+        raise InvalidReplacementError("Korvaavan ADR:n on oltava olemassa ja hyväksytty.")

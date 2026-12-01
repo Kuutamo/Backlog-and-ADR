@@ -28,6 +28,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/stories/{story_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Story
+     * @description Poistaa tarinan pysyvästi (B-02). Vahvistus kysytään käyttöliittymässä.
+     */
+    delete: operations["delete_story_stories__story_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Update Story
+     * @description Muokkaa tarinan otsikkoa, kuvausta tai tilaa (B-02, B-05).
+     */
+    patch: operations["update_story_stories__story_id__patch"];
+    trace?: never;
+  };
   "/adrs": {
     parameters: {
       query?: never;
@@ -65,6 +89,30 @@ export interface paths {
      */
     get: operations["get_adr_adrs__number__get"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Adr
+     * @description Muokkaa ehdotetun ADR:n sisältöä (ADR-007).
+     */
+    patch: operations["update_adr_adrs__number__patch"];
+    trace?: never;
+  };
+  "/adrs/{number}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change Status
+     * @description Vaihtaa ADR:n tilan ja tallentaa vaihtohetken (A-02, ADR-007).
+     */
+    put: operations["change_status_adrs__number__status_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -149,6 +197,14 @@ export interface components {
       alternatives: string | null;
       /** Consequences */
       consequences: string | null;
+      status: components["schemas"]["AdrStatus"];
+      /**
+       * Status Changed At
+       * Format: date-time
+       */
+      status_changed_at: string;
+      /** Superseded By */
+      superseded_by: number | null;
       /**
        * Created At
        * Format: date-time
@@ -159,6 +215,57 @@ export interface components {
        * @description Näyttömuoto, esim. ``ADR-001``.
        */
       readonly identifier: string;
+    };
+    /**
+     * AdrStatus
+     * @description ADR:n tila (A-02, ADR-007).
+     *
+     *     Käyttöliittymän nimet: Ehdotettu, Hyväksytty, Hylätty, Korvattu.
+     * @enum {string}
+     */
+    AdrStatus: "proposed" | "accepted" | "rejected" | "superseded";
+    /**
+     * AdrStatusChange
+     * @description Tilan vaihto (A-02).
+     */
+    AdrStatusChange: {
+      /** @description Uusi tila: proposed (Ehdotettu), accepted (Hyväksytty), rejected (Hylätty) tai superseded (Korvattu). */
+      status: components["schemas"]["AdrStatus"];
+      /**
+       * Superseded By
+       * @description Korvaavan ADR:n numero. Pakollinen tilassa superseded, muuten ei sallittu.
+       */
+      superseded_by?: number | null;
+    };
+    /**
+     * AdrUpdate
+     * @description ADR:n sisällön muutokset. Vain annetut kentät muuttuvat.
+     *
+     *     Sallittu vain ehdotetulle ADR:lle (ADR-007). Numeroa ja tilaa ei muuteta tällä.
+     */
+    AdrUpdate: {
+      /** Title */
+      title?: string | null;
+      /**
+       * Context
+       * @description Konteksti.
+       */
+      context?: string | null;
+      /**
+       * Decision
+       * @description Päätös.
+       */
+      decision?: string | null;
+      /**
+       * Alternatives
+       * @description Vaihtoehdot. Tyhjä tai null poistaa.
+       */
+      alternatives?: string | null;
+      /**
+       * Consequences
+       * @description Seuraukset. Tyhjä tai null poistaa.
+       */
+      consequences?: string | null;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -205,11 +312,33 @@ export interface components {
       title: string;
       /** Description */
       description: string | null;
+      status: components["schemas"]["StoryStatus"];
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
+    };
+    /**
+     * StoryStatus
+     * @description Tarinan tila (B-05). Käyttöliittymän nimet: Backlog, Työn alla, Valmis.
+     * @enum {string}
+     */
+    StoryStatus: "backlog" | "in_progress" | "done";
+    /**
+     * StoryUpdate
+     * @description Tarinan muutokset (B-02). Vain annetut kentät muuttuvat.
+     */
+    StoryUpdate: {
+      /** Title */
+      title?: string | null;
+      /**
+       * Description
+       * @description Uusi kuvaus. Tyhjä tai null poistaa kuvauksen.
+       */
+      description?: string | null;
+      /** @description Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis). */
+      status?: components["schemas"]["StoryStatus"] | null;
     };
     /** ValidationError */
     ValidationError: {
@@ -274,6 +403,84 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["StoryRead"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_story_stories__story_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        story_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Tarinaa ei löydy */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_story_stories__story_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        story_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StoryUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StoryRead"];
+        };
+      };
+      /** @description Tarinaa ei löydy */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {
@@ -361,6 +568,104 @@ export interface operations {
       };
       /** @description Ei löydy */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_adr_adrs__number__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdrUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdrRead"];
+        };
+      };
+      /** @description Ei löydy */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ei sallittu ADR:n nykyisessä tilassa */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  change_status_adrs__number__status_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdrStatusChange"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdrRead"];
+        };
+      };
+      /** @description Ei löydy */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Ei sallittu ADR:n nykyisessä tilassa */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -1,19 +1,32 @@
 """Backlogin REST-rajapinta."""
 
+import uuid
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from api.backlog import repository
 from api.backlog.models import Story
-from api.backlog.schemas import StoryCreate, StoryRead
+from api.backlog.schemas import StoryCreate, StoryRead, StoryUpdate
 from api.db import get_session
 
 router = APIRouter(prefix="/stories", tags=["backlog"])
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"description": "Tarinaa ei löydy"}}
+
+
+def get_story_or_404(story_id: uuid.UUID, session: SessionDep) -> Story:
+    story = repository.get_story(session, story_id)
+    if story is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tarinaa ei löydy")
+    return story
+
+
+StoryDep = Annotated[Story, Depends(get_story_or_404)]
 
 
 @router.post("", response_model=StoryRead, status_code=status.HTTP_201_CREATED)
@@ -26,3 +39,16 @@ def create_story(data: StoryCreate, session: SessionDep) -> Story:
 def list_stories(session: SessionDep) -> Sequence[Story]:
     """Listaa tarinat uusimmasta vanhimpaan."""
     return repository.list_stories(session)
+
+
+@router.patch("/{story_id}", response_model=StoryRead, responses=NOT_FOUND)
+def update_story(data: StoryUpdate, story: StoryDep, session: SessionDep) -> Story:
+    """Muokkaa tarinan otsikkoa, kuvausta tai tilaa (B-02, B-05)."""
+    return repository.update_story(session, story, data)
+
+
+@router.delete("/{story_id}", status_code=status.HTTP_204_NO_CONTENT, responses=NOT_FOUND)
+def delete_story(story: StoryDep, session: SessionDep) -> Response:
+    """Poistaa tarinan pysyvästi (B-02). Vahvistus kysytään käyttöliittymässä."""
+    repository.delete_story(session, story)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

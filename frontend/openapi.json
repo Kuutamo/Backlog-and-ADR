@@ -68,6 +68,97 @@
         }
       }
     },
+    "/stories/{story_id}": {
+      "patch": {
+        "tags": ["backlog"],
+        "summary": "Update Story",
+        "description": "Muokkaa tarinan otsikkoa, kuvausta tai tilaa (B-02, B-05).",
+        "operationId": "update_story_stories__story_id__patch",
+        "parameters": [
+          {
+            "name": "story_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Story Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tarinaa ei löydy"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["backlog"],
+        "summary": "Delete Story",
+        "description": "Poistaa tarinan pysyvästi (B-02). Vahvistus kysytään käyttöliittymässä.",
+        "operationId": "delete_story_stories__story_id__delete",
+        "parameters": [
+          {
+            "name": "story_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Story Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Tarinaa ei löydy"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/adrs": {
       "get": {
         "tags": ["adr"],
@@ -160,6 +251,118 @@
           },
           "404": {
             "description": "Ei löydy"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["adr"],
+        "summary": "Update Adr",
+        "description": "Muokkaa ehdotetun ADR:n sisältöä (ADR-007).",
+        "operationId": "update_adr_adrs__number__patch",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ei löydy"
+          },
+          "409": {
+            "description": "Ei sallittu ADR:n nykyisessä tilassa"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adrs/{number}/status": {
+      "put": {
+        "tags": ["adr"],
+        "summary": "Change Status",
+        "description": "Vaihtaa ADR:n tilan ja tallentaa vaihtohetken (A-02, ADR-007).",
+        "operationId": "change_status_adrs__number__status_put",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ei löydy"
+          },
+          "409": {
+            "description": "Ei sallittu ADR:n nykyisessä tilassa"
           },
           "422": {
             "description": "Validation Error",
@@ -296,6 +499,25 @@
             ],
             "title": "Consequences"
           },
+          "status": {
+            "$ref": "#/components/schemas/AdrStatus"
+          },
+          "status_changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Status Changed At"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -317,11 +539,115 @@
           "decision",
           "alternatives",
           "consequences",
+          "status",
+          "status_changed_at",
+          "superseded_by",
           "created_at",
           "identifier"
         ],
         "title": "AdrRead",
         "description": "Tallennettu ADR."
+      },
+      "AdrStatus": {
+        "type": "string",
+        "enum": ["proposed", "accepted", "rejected", "superseded"],
+        "title": "AdrStatus",
+        "description": "ADR:n tila (A-02, ADR-007).\n\nKäyttöliittymän nimet: Ehdotettu, Hyväksytty, Hylätty, Korvattu."
+      },
+      "AdrStatusChange": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AdrStatus",
+            "description": "Uusi tila: proposed (Ehdotettu), accepted (Hyväksytty), rejected (Hylätty) tai superseded (Korvattu)."
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By",
+            "description": "Korvaavan ADR:n numero. Pakollinen tilassa superseded, muuten ei sallittu."
+          }
+        },
+        "type": "object",
+        "required": ["status"],
+        "title": "AdrStatusChange",
+        "description": "Tilan vaihto (A-02)."
+      },
+      "AdrUpdate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1,
+                "description": "Päätöksen otsikko. Pakollinen."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context",
+            "description": "Konteksti."
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision",
+            "description": "Päätös."
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives",
+            "description": "Vaihtoehdot. Tyhjä tai null poistaa."
+          },
+          "consequences": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequences",
+            "description": "Seuraukset. Tyhjä tai null poistaa."
+          }
+        },
+        "type": "object",
+        "title": "AdrUpdate",
+        "description": "ADR:n sisällön muutokset. Vain annetut kentät muuttuvat.\n\nSallittu vain ehdotetulle ADR:lle (ADR-007). Numeroa ja tilaa ei muuteta tällä."
       },
       "HTTPValidationError": {
         "properties": {
@@ -401,6 +727,9 @@
             ],
             "title": "Description"
           },
+          "status": {
+            "$ref": "#/components/schemas/StoryStatus"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -408,9 +737,59 @@
           }
         },
         "type": "object",
-        "required": ["id", "title", "description", "created_at"],
+        "required": ["id", "title", "description", "status", "created_at"],
         "title": "StoryRead",
         "description": "Tallennettu tarina."
+      },
+      "StoryStatus": {
+        "type": "string",
+        "enum": ["backlog", "in_progress", "done"],
+        "title": "StoryStatus",
+        "description": "Tarinan tila (B-05). Käyttöliittymän nimet: Backlog, Työn alla, Valmis."
+      },
+      "StoryUpdate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1,
+                "description": "Tarinan otsikko. Pakollinen, välilyönnit reunoilta poistetaan."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Uusi kuvaus. Tyhjä tai null poistaa kuvauksen."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis)."
+          }
+        },
+        "type": "object",
+        "title": "StoryUpdate",
+        "description": "Tarinan muutokset (B-02). Vain annetut kentät muuttuvat."
       },
       "ValidationError": {
         "properties": {

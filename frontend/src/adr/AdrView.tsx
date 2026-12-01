@@ -1,36 +1,14 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { type Adr, createAdr, fetchAdrs, type NewAdr } from "../api/adrs";
-
-interface Field {
-  name: keyof NewAdr;
-  label: string;
-  required: boolean;
-}
-
-const FIELDS: Field[] = [
-  { name: "title", label: "Otsikko", required: true },
-  { name: "context", label: "Konteksti", required: true },
-  { name: "decision", label: "Päätös", required: true },
-  { name: "alternatives", label: "Vaihtoehdot", required: false },
-  { name: "consequences", label: "Seuraukset", required: false },
-];
-
-type FormValues = Record<keyof NewAdr, string>;
-
-const EMPTY_FORM: FormValues = {
-  title: "",
-  context: "",
-  decision: "",
-  alternatives: "",
-  consequences: "",
-};
+import { AdrItem } from "./AdrItem";
+import { ADR_FIELDS, type AdrFormValues, EMPTY_ADR_FORM, missingRequiredFields } from "./fields";
 
 export function AdrView() {
   const [adrs, setAdrs] = useState<Adr[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [values, setValues] = useState<FormValues>(EMPTY_FORM);
+  const [values, setValues] = useState<AdrFormValues>(EMPTY_ADR_FORM);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -52,9 +30,9 @@ export function AdrView() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const missing = FIELDS.filter((field) => field.required && !values[field.name].trim());
+    const missing = missingRequiredFields(values);
     if (missing.length > 0) {
-      setError(`Täytä pakolliset kentät: ${missing.map((field) => field.label).join(", ")}.`);
+      setError(`Täytä pakolliset kentät: ${missing.join(", ")}.`);
       return;
     }
     setSaving(true);
@@ -62,7 +40,7 @@ export function AdrView() {
     try {
       const created = await createAdr(toNewAdr(values));
       setAdrs((current) => [...current, created]);
-      setValues(EMPTY_FORM);
+      setValues(EMPTY_ADR_FORM);
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -75,7 +53,7 @@ export function AdrView() {
       <h2 id="adr-heading">Arkkitehtuuripäätökset</h2>
 
       <form onSubmit={(event) => void handleSubmit(event)} noValidate>
-        {FIELDS.map((field) => (
+        {ADR_FIELDS.map((field) => (
           <div key={field.name}>
             <label htmlFor={`adr-${field.name}`}>{field.label}</label>
             {field.name === "title" ? (
@@ -110,9 +88,16 @@ export function AdrView() {
       ) : (
         <ul aria-label="Päätökset">
           {adrs.map((adr) => (
-            <li key={adr.id}>
-              <strong>{adr.identifier}</strong> {adr.title}
-            </li>
+            <AdrItem
+              key={adr.id}
+              adr={adr}
+              allAdrs={adrs}
+              onUpdated={(updated) =>
+                setAdrs((current) =>
+                  current.map((item) => (item.id === updated.id ? updated : item)),
+                )
+              }
+            />
           ))}
         </ul>
       )}
@@ -120,7 +105,7 @@ export function AdrView() {
   );
 }
 
-function toNewAdr(values: FormValues): NewAdr {
+function toNewAdr(values: AdrFormValues): NewAdr {
   const adr: NewAdr = {
     title: values.title.trim(),
     context: values.context.trim(),
