@@ -63,9 +63,27 @@ jobs:
       - name: Build
         run: npm run build
 
+  contract:
+    name: Rajapintasopimus (generoidut tyypit ajan tasalla)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Asenna riippuvuudet
+        run: |
+          uv sync --locked --all-packages
+          cd frontend && npm ci
+      - name: Generoi tyypit ja vertaa commitoituihin
+        run: make check-types
+
   smoke:
     name: Savutesti (sovellus käynnistyy)
-    needs: [python, frontend]
+    needs: [python, frontend, contract]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

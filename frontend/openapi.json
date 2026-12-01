@@ -1,0 +1,453 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Backlog and ADR API",
+    "description": "Backlog-työkalun ja ADR-rekisterin REST-rajapinta.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/stories": {
+      "get": {
+        "tags": ["backlog"],
+        "summary": "List Stories",
+        "description": "Listaa tarinat uusimmasta vanhimpaan.",
+        "operationId": "list_stories_stories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StoryRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Stories Stories Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["backlog"],
+        "summary": "Create Story",
+        "description": "Lisää uuden käyttäjätarinan (B-01).",
+        "operationId": "create_story_stories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adrs": {
+      "get": {
+        "tags": ["adr"],
+        "summary": "List Adrs",
+        "description": "Listaa ADR:t numerojärjestyksessä.",
+        "operationId": "list_adrs_adrs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdrRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Adrs Adrs Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["adr"],
+        "summary": "Create Adr",
+        "description": "Luo ADR:n vakiopohjalla ja antaa sille seuraavan numeron (A-01).",
+        "operationId": "create_adr_adrs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adrs/{number}": {
+      "get": {
+        "tags": ["adr"],
+        "summary": "Get Adr",
+        "description": "Hakee yhden ADR:n numerolla.",
+        "operationId": "get_adr_adrs__number__get",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ei löydy"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["system"],
+        "summary": "Health",
+        "description": "Kertoo, että sovellus on käynnissä ja tietokanta vastaa.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Tietokantaan ei saada yhteyttä"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdrCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Päätöksen otsikko. Pakollinen."
+          },
+          "context": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Context",
+            "description": "Miksi päätös tarvitaan. Pakollinen."
+          },
+          "decision": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Decision",
+            "description": "Mitä päätettiin. Pakollinen."
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives",
+            "description": "Harkitut vaihtoehdot."
+          },
+          "consequences": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequences",
+            "description": "Päätöksen seuraukset."
+          }
+        },
+        "type": "object",
+        "required": ["title", "context", "decision"],
+        "title": "AdrCreate",
+        "description": "Uuden ADR:n tiedot. Numeroa ei anneta: palvelin antaa sen (ADR-005)."
+      },
+      "AdrRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "context": {
+            "type": "string",
+            "title": "Context"
+          },
+          "decision": {
+            "type": "string",
+            "title": "Decision"
+          },
+          "alternatives": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternatives"
+          },
+          "consequences": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequences"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "identifier": {
+            "type": "string",
+            "title": "Identifier",
+            "description": "Näyttömuoto, esim. ``ADR-001``.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "title",
+          "context",
+          "decision",
+          "alternatives",
+          "consequences",
+          "created_at",
+          "identifier"
+        ],
+        "title": "AdrRead",
+        "description": "Tallennettu ADR."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": ["status", "database"],
+        "title": "Health",
+        "description": "Terveystarkistuksen vastaus."
+      },
+      "StoryCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "description": "Tarinan otsikko. Pakollinen, välilyönnit reunoilta poistetaan."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Vapaamuotoinen kuvaus."
+          }
+        },
+        "type": "object",
+        "required": ["title"],
+        "title": "StoryCreate",
+        "description": "Uuden tarinan tiedot."
+      },
+      "StoryRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": ["id", "title", "description", "created_at"],
+        "title": "StoryRead",
+        "description": "Tallennettu tarina."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": ["loc", "msg", "type"],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
