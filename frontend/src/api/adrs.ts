@@ -1,25 +1,10 @@
-// ADR-rekisterin rajapinta-asiakas. Tyypit on kirjoitettu käsin; T-02 korvaa ne
-// backendin OpenAPI-kuvauksesta generoiduilla.
+// ADR-rekisterin rajapinta-asiakas. Tyypit tulevat backendin OpenAPI-kuvauksesta
+// generoidusta tiedostosta schema.d.ts (T-02, ADR-001). Päivitys: `make types`.
 
-export interface Adr {
-  id: string;
-  number: number;
-  identifier: string;
-  title: string;
-  context: string;
-  decision: string;
-  alternatives: string | null;
-  consequences: string | null;
-  created_at: string;
-}
+import type { components } from "./schema";
 
-export interface NewAdr {
-  title: string;
-  context: string;
-  decision: string;
-  alternatives?: string;
-  consequences?: string;
-}
+export type Adr = components["schemas"]["AdrRead"];
+export type NewAdr = components["schemas"]["AdrCreate"];
 
 const BASE_URL = "/api/adrs";
 

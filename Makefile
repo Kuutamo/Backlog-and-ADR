@@ -1,4 +1,6 @@
-.PHONY: install dev db migrate api web check check-python check-frontend test smoke
+.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke
+
+GENERATED_TYPES := frontend/openapi.json frontend/src/api/schema.d.ts
 
 install: ## Asenna kaikki riippuvuudet
 	uv sync --locked --all-packages
@@ -19,7 +21,11 @@ web: ## Käynnistä frontend (http://localhost:5173)
 dev: migrate ## Käynnistä tietokanta, backend ja frontend
 	$(MAKE) -j2 api web
 
-check: check-python check-frontend ## Aja samat tarkistukset kuin CI
+types: ## Generoi frontendin tyypit backendin OpenAPI-kuvauksesta (T-02)
+	uv run python -m api.openapi_export frontend/openapi.json
+	cd frontend && npm run generate:types
+
+check: check-python check-frontend check-types ## Aja samat tarkistukset kuin CI
 
 check-python:
 	uv run ruff check .
@@ -30,6 +36,11 @@ check-python:
 
 check-frontend:
 	cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+
+check-types: types ## Tarkista, että generoidut tyypit vastaavat backendin rajapintaa
+	@git diff --exit-code -- $(GENERATED_TYPES) || { \
+		echo "Generoidut tyypit eivät vastaa backendin rajapintaa. Aja 'make types' ja commitoi muutokset."; \
+		exit 1; }
 
 test: ## Aja vain testit
 	uv run pytest

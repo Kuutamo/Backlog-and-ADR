@@ -1,17 +1,10 @@
-// Backlogin rajapinta-asiakas. Tyypit on kirjoitettu käsin; T-02 korvaa ne
-// backendin OpenAPI-kuvauksesta generoiduilla.
+// Backlogin rajapinta-asiakas. Tyypit tulevat backendin OpenAPI-kuvauksesta
+// generoidusta tiedostosta schema.d.ts (T-02, ADR-001). Päivitys: `make types`.
 
-export interface Story {
-  id: string;
-  title: string;
-  description: string | null;
-  created_at: string;
-}
+import type { components } from "./schema";
 
-export interface NewStory {
-  title: string;
-  description?: string;
-}
+export type Story = components["schemas"]["StoryRead"];
+export type NewStory = components["schemas"]["StoryCreate"];
 
 const BASE_URL = "/api/stories";
 
