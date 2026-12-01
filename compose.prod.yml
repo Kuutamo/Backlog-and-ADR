@@ -1,0 +1,56 @@
+# Tuotantoajo omalla koneella (ADR-009). Käynnistys: make prod
+# Asetukset luetaan .env-tiedostosta (mallina .env.example).
+name: backlog-prod
+
+x-db-env: &db-env
+  POSTGRES_USER: backlog
+  POSTGRES_DB: backlog
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Aseta POSTGRES_PASSWORD .env-tiedostoon}
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment: *db-env
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U backlog -d backlog"]
+      interval: 5s
+      retries: 10
+    # Ei avointa porttia: tietokantaan pääsee vain compose-verkon sisältä.
+
+  app:
+    build: .
+    image: backlog-and-adr:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://backlog:${POSTGRES_PASSWORD}@db:5432/backlog
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: backlog
+      PGDATABASE: backlog
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    # Kopiot omistaa käynnistäjän käyttäjä, jotta niitä voi siirtää ja poistaa ilman rootia.
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    volumes:
+      - ./scripts/backup:/scripts:ro
+      - ${BACKUP_DIR:-./backups}:/backups
+    entrypoint: ["/scripts/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

@@ -1,0 +1,14 @@
+# Docker-buildiin tarvitaan vain lähdekoodi ja lukitustiedostot (ADR-009).
+.git
+.github
+**/node_modules
+**/.venv
+**/__pycache__
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+frontend/dist
+backups
+adr-vienti
+.env
+.env.*

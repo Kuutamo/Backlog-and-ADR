@@ -26,6 +26,26 @@ make types     # generoi frontendin tyypit backendin OpenAPI-kuvauksesta
 make check     # samat tarkistukset kuin CI
 ```
 
+## Tuotantoajo omalla koneella
+
+Vaatimuksena vain Docker. Ratkaisu ja perustelut: [ADR-009](docs/adr/0009-tuotantoajo-omaan-kayttoon.md).
+
+```bash
+cp .env.example .env    # vaihda salasana, tarkista BACKUP_UID ja BACKUP_GID (id -u, id -g)
+make prod               # buildaa ja käynnistää: http://127.0.0.1:8080, rajapinta /api/docs
+make prod-down          # pysäyttää (tiedot ja kopiot säilyvät)
+make prod-logs          # lokit
+```
+
+Varmuuskopiot otetaan automaattisesti kerran vuorokaudessa kansioon `backups/`, ja 14 uusinta säilytetään. Siirrä ne myös koneen ulkopuolelle.
+
+```bash
+make backup                                        # kopio heti
+make restore FILE=backlog-20261201T120000Z.dump    # palauttaa kopion (korvaa nykyiset tiedot)
+make export-adrs                                   # ADR:t Markdowniksi kansioon adr-vienti/ (A-05)
+make prod-smoke                                    # testaa käynnistyksen, kopion, palautuksen ja viennin
+```
+
 ## Työskentelytapa
 
 1. Tarina valitaan Notionin backlogista ja siirretään tilaan "Työn alla".

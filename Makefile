@@ -1,5 +1,7 @@
-.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke
+.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke \
+	prod prod-down prod-logs backup restore export-adrs prod-smoke
 
+PROD := docker compose -f compose.prod.yml
 GENERATED_TYPES := frontend/openapi.json frontend/src/api/schema.d.ts
 
 install: ## Asenna kaikki riippuvuudet
@@ -49,3 +51,30 @@ test: ## Aja vain testit
 smoke: ## Käynnistä koko sovellus ja tarkista, että se vastaa (sama kuin CI:n savutesti)
 	cd frontend && npm run build
 	scripts/smoke-test.sh
+
+# --- Tuotantoajo omalla koneella (ADR-009) -------------------------------------
+
+prod: ## Buildaa ja käynnistä tuotantoajo (http://127.0.0.1:8080), asetukset .env-tiedostosta
+	@test -f .env || { echo "Luo ensin .env: cp .env.example .env ja vaihda salasana."; exit 1; }
+	$(PROD) up -d --build --wait
+
+prod-down: ## Pysäytä tuotantoajo (tietokanta ja kopiot säilyvät)
+	$(PROD) down
+
+prod-logs: ## Näytä tuotantoajon lokit
+	$(PROD) logs -f
+
+backup: ## Ota varmuuskopio heti (kansioon backups/)
+	$(PROD) exec -T backup /scripts/backup.sh
+
+restore: ## Palauta varmuuskopio: make restore FILE=backlog-YYYYMMDDTHHMMSSZ.dump
+	@test -n "$(FILE)" || { echo "Anna kopio: make restore FILE=backlog-....dump"; exit 1; }
+	$(PROD) stop app
+	$(PROD) exec -T backup /scripts/restore.sh "$(FILE)"
+	$(PROD) up -d --wait app
+
+export-adrs: ## Vie ADR:t Markdowniksi kansioon adr-vienti/ (A-05)
+	uv run export-adrs --url http://127.0.0.1:$${APP_PORT:-8080}/api --out adr-vienti
+
+prod-smoke: ## Käynnistä tuotantopino tyhjästä ja testaa kopio, palautus ja vienti
+	scripts/prod-smoke.sh

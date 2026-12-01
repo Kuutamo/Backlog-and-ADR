@@ -103,3 +103,18 @@ jobs:
         working-directory: frontend
       - name: Käynnistä sovellus ja tarkista vastaukset
         run: scripts/smoke-test.sh
+
+  prod-smoke:
+    name: Tuotantoajon savutesti (kuva, kopio, palautus, vienti)
+    needs: [python, frontend, contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+      - name: Asenna vientityökalu
+        run: uv sync --locked --all-packages
+      - name: Käynnistä tuotantopino ja tarkista kopio, palautus ja vienti
+        run: scripts/prod-smoke.sh
