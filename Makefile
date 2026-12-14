@@ -1,6 +1,6 @@
 .PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke
 
-GENERATED_TYPES := frontend/openapi.json frontend/src/api/schema.d.ts
+GENERATED_TYPES := frontend/openapi.json frontend/src/api/model
 
 install: ## Asenna kaikki riippuvuudet
 	uv sync --locked --all-packages
@@ -38,7 +38,9 @@ check-frontend:
 	cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
 
 check-types: types ## Tarkista, että generoidut tyypit vastaavat backendin rajapintaa
-	@git diff --exit-code -- $(GENERATED_TYPES) || { \
+	@git diff --exit-code -- $(GENERATED_TYPES) \
+		&& test -z "$$(git ls-files --others --exclude-standard -- $(GENERATED_TYPES))" || { \
+		git ls-files --others --exclude-standard -- $(GENERATED_TYPES); \
 		echo "Generoidut tyypit eivät vastaa backendin rajapintaa. Aja 'make types' ja commitoi muutokset."; \
 		exit 1; }
 

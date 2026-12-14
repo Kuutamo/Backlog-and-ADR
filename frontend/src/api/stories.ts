@@ -1,13 +1,18 @@
 // Backlogin rajapinta-asiakas. Tyypit tulevat backendin OpenAPI-kuvauksesta
-// generoidusta tiedostosta schema.d.ts (T-02, ADR-001). Päivitys: `make types`.
+// generoidusta kansiosta model/ (T-02, ADR-008). Päivitys: `make types`.
 
 import { responseError, sendJson } from "./http";
-import type { components } from "./schema";
+import type {
+  StoryCreate as ApiStoryCreate,
+  StoryRead as ApiStoryRead,
+  StoryStatus as ApiStoryStatus,
+  StoryUpdate as ApiStoryUpdate,
+} from "./model";
 
-export type Story = components["schemas"]["StoryRead"];
-export type NewStory = components["schemas"]["StoryCreate"];
-export type StoryUpdate = components["schemas"]["StoryUpdate"];
-export type StoryStatus = components["schemas"]["StoryStatus"];
+export type Story = ApiStoryRead;
+export type NewStory = ApiStoryCreate;
+export type StoryUpdate = ApiStoryUpdate;
+export type StoryStatus = ApiStoryStatus;
 
 /** Tilojen järjestys ja nimet käyttöliittymässä (B-05). */
 export const STORY_STATUSES: { value: StoryStatus; label: string }[] = [
