@@ -88,7 +88,10 @@ def _check_replacement(session: Session, adr: Adr, replacement_number: int | Non
     if replacement_number == adr.number:
         session.rollback()
         raise InvalidReplacementError("ADR ei voi korvata itseään.")
-    replacement = get_adr(session, replacement_number) if replacement_number else None
+    # Korvaava rivi lukitaan, jotta rinnakkainen tilanvaihto ei ohita sääntöjä (ADR-007).
+    replacement = (
+        get_adr(session, replacement_number, for_update=True) if replacement_number else None
+    )
     if replacement is None or replacement.status is not AdrStatus.ACCEPTED:
         session.rollback()
         raise InvalidReplacementError("Korvaavan ADR:n on oltava olemassa ja hyväksytty.")

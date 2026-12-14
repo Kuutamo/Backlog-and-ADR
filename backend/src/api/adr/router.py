@@ -59,6 +59,9 @@ def update_adr(number: int, data: AdrUpdate, session: SessionDep) -> Adr:
 @router.put("/{number}/status", response_model=AdrRead, responses={**NOT_FOUND, **CONFLICT})
 def change_status(number: int, change: AdrStatusChange, session: SessionDep) -> Adr:
     """Vaihtaa ADR:n tilan ja tallentaa vaihtohetken (A-02, ADR-007)."""
+    # Rivit lukitaan aina numerojärjestyksessä, jotta ristikkäiset korvaukset eivät lukkiudu.
+    if change.superseded_by is not None and change.superseded_by < number:
+        repository.get_adr(session, change.superseded_by, for_update=True)
     adr = _get_or_404(session, number, for_update=True)
     try:
         return repository.change_status(session, adr, change)

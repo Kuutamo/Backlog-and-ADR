@@ -43,6 +43,11 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
     void run(() => changeAdrStatus(adr.number, change));
   }
 
+  function cancel() {
+    setError(null);
+    setMode("view");
+  }
+
   function openMode(next: Mode) {
     setValues(toFormValues(adr));
     setReplacement("");
@@ -109,7 +114,7 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
           <button type="submit" disabled={busy}>
             Tallenna
           </button>
-          <button type="button" onClick={() => setMode("view")}>
+          <button type="button" onClick={cancel}>
             Peruuta
           </button>
           {error && <p role="alert">{error}</p>}
@@ -183,7 +188,7 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
           <button type="submit" disabled={busy}>
             Merkitse korvatuksi
           </button>
-          <button type="button" onClick={() => setMode("view")}>
+          <button type="button" onClick={cancel}>
             Peruuta
           </button>
         </form>

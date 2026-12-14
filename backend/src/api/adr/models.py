@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.db import Base
@@ -28,6 +28,15 @@ class Adr(Base):
     """Arkkitehtuuripäätös (Architecture Decision Record)."""
 
     __tablename__ = "adrs"
+    # Samat rajoitteet ja nimet kuin migraatiossa 0003 (ADR-007).
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('proposed', 'accepted', 'rejected', 'superseded')", name="ck_adrs_status"
+        ),
+        CheckConstraint(
+            "(status = 'superseded') = (superseded_by IS NOT NULL)", name="ck_adrs_superseded_by"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     number: Mapped[int] = mapped_column(Integer, unique=True)
@@ -49,7 +58,9 @@ class Adr(Base):
     status_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
-    superseded_by: Mapped[int | None] = mapped_column(ForeignKey("adrs.number"))
+    superseded_by: Mapped[int | None] = mapped_column(
+        ForeignKey("adrs.number", name="fk_adrs_superseded_by")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
