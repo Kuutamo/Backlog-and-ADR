@@ -4,20 +4,28 @@
 export async function responseError(response: Response, message: string): Promise<Error> {
   try {
     const body: unknown = await response.json();
-    if (isDetail(body)) return new Error(`${message}: ${body.detail}`);
+    const detail = detailText(body);
+    if (detail) return new Error(`${message}: ${detail}`);
   } catch {
     // Vastauksessa ei ollut JSONia; käytetään pelkkää viestiä.
   }
   return new Error(`${message} (${response.status})`);
 }
 
-function isDetail(body: unknown): body is { detail: string } {
-  return (
-    typeof body === "object" &&
-    body !== null &&
-    "detail" in body &&
-    typeof (body as { detail: unknown }).detail === "string"
-  );
+/** FastAPI:n `detail` on merkkijono tai validointivirheissä lista olioita, joilla on `msg`. */
+function detailText(body: unknown): string | null {
+  if (typeof body !== "object" || body === null || !("detail" in body)) return null;
+  const detail: unknown = body.detail;
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return null;
+  const messages = detail
+    .map((item: unknown) =>
+      typeof item === "object" && item !== null && "msg" in item && typeof item.msg === "string"
+        ? item.msg
+        : null,
+    )
+    .filter((msg): msg is string => msg !== null);
+  return messages.length > 0 ? messages.join("; ") : null;
 }
 
 export async function sendJson(url: string, method: string, body: unknown): Promise<Response> {
