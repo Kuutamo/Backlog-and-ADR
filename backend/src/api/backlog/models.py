@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, Enum, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, Enum, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from api.db import Base
@@ -24,6 +24,10 @@ class Story(Base):
     """Käyttäjätarina."""
 
     __tablename__ = "stories"
+    # Sama rajoite ja nimi kuin migraatiossa 0003 (ADR-007).
+    __table_args__ = (
+        CheckConstraint("status IN ('backlog', 'in_progress', 'done')", name="ck_stories_status"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH))

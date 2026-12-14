@@ -40,6 +40,11 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
     void run(async () => onUpdated(await updateStory(story.id, { status })));
   }
 
+  function cancel() {
+    setError(null);
+    setMode("view");
+  }
+
   function startEditing() {
     setTitle(story.title);
     setDescription(story.description ?? "");
@@ -94,7 +99,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
           <button type="submit" disabled={busy}>
             Tallenna
           </button>
-          <button type="button" onClick={() => setMode("view")}>
+          <button type="button" onClick={cancel}>
             Peruuta
           </button>
           {error && <p role="alert">{error}</p>}
@@ -129,7 +134,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
           <button type="button" disabled={busy} onClick={handleDelete}>
             Poista pysyvästi
           </button>
-          <button type="button" onClick={() => setMode("view")}>
+          <button type="button" onClick={cancel}>
             Peruuta
           </button>
         </div>
