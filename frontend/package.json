@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "generate:types": "openapi-typescript openapi.json -o src/api/schema.d.ts && prettier --write --log-level warn openapi.json src/api/schema.d.ts"
+    "generate:types": "orval --config orval.config.js && prettier --write --log-level warn openapi.json src/api/model"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -28,7 +28,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^31.2.0",
-    "openapi-typescript": "^7.13.0",
+    "orval": "^8.53.0",
     "prettier": "^3.10.2",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.75.0",

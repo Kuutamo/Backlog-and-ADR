@@ -1,14 +1,20 @@
 // ADR-rekisterin rajapinta-asiakas. Tyypit tulevat backendin OpenAPI-kuvauksesta
-// generoidusta tiedostosta schema.d.ts (T-02, ADR-001). Päivitys: `make types`.
+// generoidusta kansiosta model/ (T-02, ADR-008). Päivitys: `make types`.
 
 import { responseError, sendJson } from "./http";
-import type { components } from "./schema";
+import type {
+  AdrCreate as ApiAdrCreate,
+  AdrRead as ApiAdrRead,
+  AdrStatus as ApiAdrStatus,
+  AdrStatusChange as ApiAdrStatusChange,
+  AdrUpdate as ApiAdrUpdate,
+} from "./model";
 
-export type Adr = components["schemas"]["AdrRead"];
-export type NewAdr = components["schemas"]["AdrCreate"];
-export type AdrUpdate = components["schemas"]["AdrUpdate"];
-export type AdrStatus = components["schemas"]["AdrStatus"];
-export type AdrStatusChange = components["schemas"]["AdrStatusChange"];
+export type Adr = ApiAdrRead;
+export type NewAdr = ApiAdrCreate;
+export type AdrUpdate = ApiAdrUpdate;
+export type AdrStatus = ApiAdrStatus;
+export type AdrStatusChange = ApiAdrStatusChange;
 
 /** Tilojen nimet käyttöliittymässä (A-02, ADR-007). */
 export const ADR_STATUS_LABELS: Record<AdrStatus, string> = {
