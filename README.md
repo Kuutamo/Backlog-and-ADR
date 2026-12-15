@@ -35,6 +35,8 @@ make check     # samat tarkistukset kuin CI
 5. Katselmointi ja squash merge päähaaraan.
 6. Tarina merkitään valmiiksi, ja merkittävä valinta kirjataan ADR:ksi.
 
+Clauden kanssa työskennellessä repon Stop-hook ajaa `make check` -komennon ennen kuin Claude saa lopettaa ja nostaa esiin testien heikentämisen merkit ([ADR-010](docs/adr/0010-testien-pakotus.md)).
+
 Commit-viestit [Conventional Commits](https://www.conventionalcommits.org/) -muodossa.
 
 ## Lisenssi

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/src/tools/check_guard.py\"",
+            "timeout": 1600
+          }
+        ]
+      }
+    ]
+  }
+}
