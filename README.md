@@ -26,6 +26,25 @@ make types     # generoi frontendin tyypit backendin OpenAPI-kuvauksesta
 make check     # samat tarkistukset kuin CI
 ```
 
+## Konttikuvat
+
+Sovellus julkaistaan kahtena konttikuvana serverless-konttialustalle, pilvipalveluntarjoajasta riippumatta ([ADR-011](docs/adr/0011-kontitus-ja-pilviriippumaton-julkaisu.md)). Kuvien ajamiseen riittää Docker.
+
+```bash
+make up            # koko sovellus kuvista taustalle, tuotannon kaltaisesti: http://localhost:8080
+make down          # pysäytä (tietokannan data säilyy)
+make smoke-images  # buildaa kuvat ja aja savutesti niitä vastaan
+```
+
+`make up` sopii tuotannon kaltaiseen testaukseen ilman julkaisua palvelimelle. Kehitykseen `make dev` on nopeampi, koska koodimuutokset näkyvät heti ilman kuvien buildia. Ne käyttävät samoja portteja (5432 ja 8000), joten aja vain toista kerrallaan.
+
+| Kuva | Dockerfile | Ympäristömuuttujat |
+|---|---|---|
+| Backend | `backend/Dockerfile` (build-konteksti repon juuri) | `DATABASE_URL` (pakollinen), `PORT` (oletus 8000) |
+| Frontend | `frontend/Dockerfile` | `API_URL` (backendin osoite, pakollinen), `PORT` (oletus 8080) |
+
+Migraatiot ajetaan backendin kuvalla ennen uuden version käyttöönottoa: `alembic -c /app/alembic.ini upgrade head`.
+
 ## Työskentelytapa
 
 1. Tarina valitaan Notionin backlogista ja siirretään tilaan "Työn alla".

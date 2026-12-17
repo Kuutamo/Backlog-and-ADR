@@ -1,0 +1,30 @@
+# Frontendin nginx-asetukset (D-02, ADR-011). ${PORT} ja ${API_URL} korvataan käynnistyksessä.
+server {
+    listen ${PORT};
+    server_name _;
+    server_tokens off;
+
+    root /usr/share/nginx/html;
+
+    # /api/... ohjataan backendille ilman /api-etuliitettä, kuten Viten kehitysproxy tekee.
+    location /api/ {
+        proxy_pass ${API_URL}/;
+        # HTTPS-backendille (esim. toinen serverless-palvelu) lähetetään oikea palvelinnimi.
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Buildin tiedostonimissä on sisällön tiiviste, joten ne voi välimuistittaa pitkään.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Muut polut palauttavat sovelluksen, jotta selaimen reititys toimii.
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

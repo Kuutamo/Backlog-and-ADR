@@ -4,6 +4,10 @@
 # Käyttö: scripts/smoke-test.sh   (tai make smoke)
 set -euo pipefail
 
+# Oma Compose-projekti: savutestin tietokantavolyymi on erillinen kehitysdatasta (make dev,
+# make up), joten siivous (down --volumes) ei hävitä kehittäjän dataa.
+export COMPOSE_PROJECT_NAME=backlog-and-adr-smoke
+
 API_PORT=8000
 WEB_PORT=4173
 TIMEOUT_SECONDS=60

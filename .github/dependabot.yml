@@ -39,3 +39,16 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: "ci"
+
+  # Konttikuvien pohjat (D-02, ADR-011): Python, uv, Node ja nginx.
+  - package-ecosystem: "docker"
+    directories: ["/backend", "/frontend"]
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Helsinki"
+    groups:
+      docker-pienet:
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "deps"

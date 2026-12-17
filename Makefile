@@ -1,4 +1,4 @@
-.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke
+.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke smoke-images up down
 
 GENERATED_TYPES := frontend/openapi.json frontend/src/api/model
 
@@ -20,6 +20,13 @@ web: ## Käynnistä frontend (http://localhost:5173)
 
 dev: migrate ## Käynnistä tietokanta, backend ja frontend
 	$(MAKE) -j2 api web
+
+up: ## Käynnistä koko sovellus konttikuvista taustalle, tuotannon kaltaisesti (http://localhost:8080)
+	docker compose --profile app up --build --wait
+	@echo "Sovellus käynnissä konteista: http://localhost:8080 (backend http://localhost:8000/docs)"
+
+down: ## Pysäytä konteista käynnistetty sovellus (tietokannan data säilyy)
+	docker compose --profile app down
 
 types: ## Generoi frontendin tyypit backendin OpenAPI-kuvauksesta (T-02)
 	uv run python -m api.openapi_export frontend/openapi.json
@@ -51,3 +58,6 @@ test: ## Aja vain testit
 smoke: ## Käynnistä koko sovellus ja tarkista, että se vastaa (sama kuin CI:n savutesti)
 	cd frontend && npm run build
 	scripts/smoke-test.sh
+
+smoke-images: ## Buildaa konttikuvat ja tarkista, että sovellus toimii niistä (D-02, ADR-011)
+	scripts/smoke-test-images.sh
