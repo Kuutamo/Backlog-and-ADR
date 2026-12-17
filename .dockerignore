@@ -1,0 +1,17 @@
+# Backendin build-konteksti on repon juuri (backend/Dockerfile). Kuvaan kopioidaan vain
+# Dockerfilessä nimetyt tiedostot; tämä pitää kontekstin pienenä ja salaisuudet poissa.
+.git
+.github
+.claude
+**/.venv
+**/__pycache__
+**/*.py[cod]
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache
+frontend
+docs
+backend/tests
+scripts/tests
+.env
+.env.*

@@ -103,3 +103,13 @@ jobs:
         working-directory: frontend
       - name: Käynnistä sovellus ja tarkista vastaukset
         run: scripts/smoke-test.sh
+
+  images:
+    name: Konttikuvat (build ja savutesti kuvia vastaan)
+    needs: [python, frontend, contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Buildaa kuvat, käynnistä sovellus niistä ja tarkista vastaukset
+        run: scripts/smoke-test-images.sh

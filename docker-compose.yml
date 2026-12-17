@@ -1,4 +1,8 @@
 # Paikallinen kehitystietokanta (ADR-001). Tunnukset ovat vain kehityskäyttöön.
+#
+# Profiili "app" käynnistää lisäksi koko sovelluksen konttikuvista (D-02, ADR-011):
+#   docker compose --profile app up --build --wait
+# Ilman profiilia käynnistyy vain tietokanta (make db, make dev).
 services:
   db:
     image: postgres:17
@@ -12,6 +16,62 @@ services:
       - db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U backlog"]
+      interval: 5s
+      retries: 10
+
+  # Migraatiot ajetaan backendin kuvalla ennen backendin käynnistystä, kuten julkaisussa.
+  migrate:
+    profiles: [app]
+    image: backlog-and-adr-api:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://backlog:backlog@db:5432/backlog
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    profiles: [app]
+    image: backlog-and-adr-api:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://backlog:backlog@db:5432/backlog
+      PORT: ${API_PORT:-8000}
+    ports:
+      - "${API_PORT:-8000}:${API_PORT:-8000}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; urllib.request.urlopen(f'http://localhost:{os.environ[\"PORT\"]}/health')"
+      interval: 5s
+      retries: 10
+
+  web:
+    profiles: [app]
+    image: backlog-and-adr-web:local
+    build:
+      context: frontend
+    environment:
+      API_URL: http://api:${API_PORT:-8000}
+      PORT: ${WEB_PORT:-8080}
+    ports:
+      - "${WEB_PORT:-8080}:${WEB_PORT:-8080}"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1 eikä localhost: Alpinessa localhost ratkeaa ensin IPv6-osoitteeseen.
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/ || exit 1"]
       interval: 5s
       retries: 10
 
