@@ -5,7 +5,7 @@
 # http://api:8000 tai https://api.example.com) ja PORT (oletus 8080).
 
 # --- Build: staattiset tiedostot lukitiedoston mukaan -------------------------------------
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 
 WORKDIR /src
 COPY package.json package-lock.json ./
