@@ -111,7 +111,11 @@ resource "google_cloud_run_v2_service" "app" {
     ]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.app_database_url]
+  # Cloud Run tarkistaa luonnissa, että salaisuudella on versio, joten se luodaan ensin.
+  depends_on = [
+    google_secret_manager_secret_iam_member.app_database_url,
+    google_secret_manager_secret_version.database_url,
+  ]
 }
 
 # IAP:n palveluagentti kutsuu palvelua käyttäjän puolesta. Muilla ei ole run.invoker-oikeutta.
@@ -169,6 +173,10 @@ resource "google_cloud_run_v2_job" "migrate" {
     ]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.app_database_url]
+  # Cloud Run tarkistaa luonnissa, että salaisuudella on versio, joten se luodaan ensin.
+  depends_on = [
+    google_secret_manager_secret_iam_member.app_database_url,
+    google_secret_manager_secret_version.database_url,
+  ]
 }
 
