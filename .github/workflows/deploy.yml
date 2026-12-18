@@ -4,6 +4,13 @@ name: Julkaisu testiympäristöön
 # jotta prosessiin voi tutustua (ADR-012). Automaattinen julkaisu mergestä tulee myöhemmin (D-05).
 on:
   workflow_dispatch:
+    inputs:
+      untaint:
+        description: >-
+          Korjaa keskeytyneen luonnin jäljet: merkitse Cloud Run -palvelu ja migraatiojob
+          ehjiksi, jotta niitä päivitetään eikä luoda uudelleen
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-test
@@ -79,6 +86,13 @@ jobs:
       - name: OpenTofu init
         working-directory: infra
         run: tofu init -input=false -backend-config="bucket=${PROJECT_ID}-tofu-state"
+
+      - name: Korjaa keskeytyneen luonnin jäljet
+        if: inputs.untaint
+        working-directory: infra
+        run: |
+          tofu untaint -allow-missing google_cloud_run_v2_service.app
+          tofu untaint -allow-missing google_cloud_run_v2_job.migrate
 
       # Rekisteri luodaan ensin, jotta kuvat voidaan työntää ennen palvelun luontia.
       - name: Kuvarekisteri

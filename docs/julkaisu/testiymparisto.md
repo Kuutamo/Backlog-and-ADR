@@ -21,6 +21,10 @@ Ensimmäinen julkaisu kestää noin 15–20 minuuttia, koska Cloud SQL -instanss
 
 Projektissa ilman organisaatiota IAP voi vaatia, että OAuth-asetukset luodaan kerran konsolissa. Jos `tofu apply` kaatuu IAP-virheeseen: avaa konsolissa **Cloud Run > backlog-test > Security**, valitse **Identity-Aware Proxy (IAP)**, hyväksy automaattisesti luotavat tunnukset (**Auto generate credentials**) ja aja julkaisu uudelleen.
 
+### Jos julkaisu kaatuu viestiin "cannot destroy ... without setting deletion_protection=false"
+
+Edellinen julkaisu on keskeytynyt Cloud Run -palvelun tai migraatiojobin luonnin aikana, ja OpenTofu yrittää luoda ne uudelleen. Käynnistä julkaisu uudelleen niin, että valitset **Run workflow** -ikkunassa kohdan *Korjaa keskeytyneen luonnin jäljet*. Uusissa ympäristöissä tätä ei tarvita, koska Cloud Run -resursseilla ei ole poistosuojaa.
+
 ## Testikäyttäjät
 
 Testikäyttäjät tarvitsevat Google-tilin. Lisääminen ja poisto ei vaadi koodimuutosta. Aja Cloud Shellissä (tai konsolissa **Cloud Run > backlog-test > Security > Edit policy**):
