@@ -1,0 +1,114 @@
+name: Julkaisu testiympäristöön
+
+# Julkaisu käynnistetään aluksi käsin (Actions > Julkaisu testiympäristöön > Run workflow),
+# jotta prosessiin voi tutustua (ADR-012). Automaattinen julkaisu mergestä tulee myöhemmin (D-05).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  id-token: write # Workload Identity Federation: lyhytikäinen tunnus GitHubin OIDC-tokenilla
+
+jobs:
+  deploy:
+    name: Julkaise päähaara testiympäristöön
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: test
+      url: ${{ steps.url.outputs.url }}
+    timeout-minutes: 45
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE_TAG: ${{ github.sha }}
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION }}
+      TF_VAR_image_tag: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Varmista, että CI on vihreä tälle commitille
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+            --jq '.total_count')
+          if [[ "$ok" == "0" ]]; then
+            echo "::error::CI ei ole vihreä commitille $GITHUB_SHA. Odota CI:n valmistumista tai korjaa se ensin."
+            exit 1
+          fi
+
+      - name: Kirjaudu Google Cloudiin (ei avaimia)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: beta
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+
+      - name: Varmista IAP:n palveluagentti
+        run: gcloud beta services identity create --service=iap.googleapis.com --project="$PROJECT_ID"
+
+      - name: OpenTofu init
+        working-directory: infra
+        run: tofu init -input=false -backend-config="bucket=${PROJECT_ID}-tofu-state"
+
+      # Rekisteri luodaan ensin, jotta kuvat voidaan työntää ennen palvelun luontia.
+      - name: Kuvarekisteri
+        working-directory: infra
+        run: tofu apply -input=false -auto-approve -target=google_artifact_registry_repository.images
+
+      - name: Buildaa ja työnnä kuvat
+        run: |
+          registry="$REGION-docker.pkg.dev/$PROJECT_ID/backlog"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -f backend/Dockerfile -t "$registry/api:$IMAGE_TAG" .
+          docker build -t "$registry/web:$IMAGE_TAG" frontend
+          docker push "$registry/api:$IMAGE_TAG"
+          docker push "$registry/web:$IMAGE_TAG"
+          echo "REGISTRY=$registry" >> "$GITHUB_ENV"
+
+      - name: OpenTofu plan
+        working-directory: infra
+        run: tofu plan -input=false -out=tfplan
+
+      - name: OpenTofu apply
+        working-directory: infra
+        run: tofu apply -input=false tfplan
+
+      - name: Aja migraatiot
+        run: |
+          gcloud run jobs update migrate --region="$REGION" --project="$PROJECT_ID" \
+            --image="$REGISTRY/api:$IMAGE_TAG"
+          gcloud run jobs execute migrate --region="$REGION" --project="$PROJECT_ID" --wait
+
+      # Uusi revisio ottaa liikenteen vastaan vasta, kun backendin /health vastaa (startup probe).
+      - name: Julkaise uusi versio
+        run: |
+          gcloud run services update backlog-test --region="$REGION" --project="$PROJECT_ID" \
+            --container=api --image="$REGISTRY/api:$IMAGE_TAG" \
+            --container=web --image="$REGISTRY/web:$IMAGE_TAG"
+
+      - name: Osoite
+        id: url
+        run: |
+          url=$(gcloud run services describe backlog-test --region="$REGION" --project="$PROJECT_ID" \
+            --format='value(status.url)')
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Julkaistu: \`${IMAGE_TAG:0:7}\`"
+            echo
+            echo "Testiympäristö: $url (kirjautuminen Google-tilillä)"
+          } >> "$GITHUB_STEP_SUMMARY"
