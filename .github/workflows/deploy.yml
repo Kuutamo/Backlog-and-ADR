@@ -33,6 +33,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Tarkista ympäristön test muuttujat
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+        run: |
+          missing=()
+          [[ -n "$PROJECT_ID" ]] || missing+=(GCP_PROJECT_ID)
+          [[ -n "$REGION" ]] || missing+=(GCP_REGION)
+          [[ -n "$WIF_PROVIDER" ]] || missing+=(GCP_WIF_PROVIDER)
+          [[ -n "$DEPLOYER_SA" ]] || missing+=(GCP_DEPLOYER_SA)
+          if ((${#missing[@]})); then
+            echo "::error::Puuttuvat muuttujat: ${missing[*]}. Lisää ne kohtaan Settings > Environments > test > Environment variables (ei Secrets)."
+            exit 1
+          fi
+
       - name: Varmista, että CI on vihreä tälle commitille
         env:
           GH_TOKEN: ${{ github.token }}
