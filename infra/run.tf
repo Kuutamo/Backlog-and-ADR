@@ -21,11 +21,13 @@ resource "google_secret_manager_secret_iam_member" "app_database_url" {
 # Yksi Cloud Run -palvelu, jossa frontend ottaa liikenteen vastaan ja backend on sivukonttina
 # samassa instanssissa (ADR-012). Kirjautuminen IAP:llä suoraan palvelussa.
 resource "google_cloud_run_v2_service" "app" {
-  name                = "backlog-test"
-  location            = var.region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  iap_enabled         = true
-  deletion_protection = var.deletion_protection
+  name        = "backlog-test"
+  location    = var.region
+  ingress     = "INGRESS_TRAFFIC_ALL"
+  iap_enabled = true
+  # Palvelussa ei ole dataa, ja se luodaan koodista uudelleen, joten poistosuojaa ei tarvita.
+  # Suoja estäisi myös keskeytyneen luonnin jälkeisen uudelleenluonnin.
+  deletion_protection = false
 
   template {
     service_account                  = google_service_account.app.email
@@ -132,7 +134,7 @@ resource "google_cloud_run_v2_service_iam_member" "iap_invoker" {
 resource "google_cloud_run_v2_job" "migrate" {
   name                = "migrate"
   location            = var.region
-  deletion_protection = var.deletion_protection
+  deletion_protection = false # kuten palvelussa: ei dataa, luodaan koodista
 
   template {
     task_count = 1
