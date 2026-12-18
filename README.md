@@ -45,6 +45,10 @@ make smoke-images  # buildaa kuvat ja aja savutesti niitä vastaan
 
 Migraatiot ajetaan backendin kuvalla ennen uuden version käyttöönottoa: `alembic -c /app/alembic.ini upgrade head`.
 
+## Testiympäristö Google Cloudissa
+
+Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautuminen IAP:llä ([ADR-012](docs/adr/0012-julkaisualusta-google-cloud.md)). Projektin kertaluonteinen perustaminen: [docs/julkaisu/gcp-alustus.md](docs/julkaisu/gcp-alustus.md). Julkaisu, testikäyttäjät ja ylläpito: [docs/julkaisu/testiymparisto.md](docs/julkaisu/testiymparisto.md).
+
 ## Työskentelytapa
 
 1. Tarina valitaan Notionin backlogista ja siirretään tilaan "Työn alla".
