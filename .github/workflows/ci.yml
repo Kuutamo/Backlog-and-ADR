@@ -81,6 +81,24 @@ jobs:
       - name: Generoi tyypit ja vertaa commitoituihin
         run: make check-types
 
+  infra:
+    name: Infrakoodi (OpenTofu fmt ja validate)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_wrapper: false
+      - name: Muotoilu
+        run: tofu fmt -check -recursive
+      - name: Validointi
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+
   smoke:
     name: Savutesti (sovellus käynnistyy)
     needs: [python, frontend, contract]
