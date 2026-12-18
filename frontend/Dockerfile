@@ -14,7 +14,7 @@ COPY . .
 RUN npm run build
 
 # --- Ajo: nginx ilman root-oikeuksia -----------------------------------------------------
-FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 
 # Kuvan entrypoint täyttää mallin ympäristömuuttujilla käynnistyksessä. Suodatin rajaa
 # korvauksen näihin muuttujiin, jotta nginxin omat $-muuttujat säilyvät.
