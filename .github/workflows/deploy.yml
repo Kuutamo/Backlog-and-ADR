@@ -4,6 +4,13 @@ name: Julkaisu testiympäristöön
 # jotta prosessiin voi tutustua (ADR-012). Automaattinen julkaisu mergestä tulee myöhemmin (D-05).
 on:
   workflow_dispatch:
+    inputs:
+      untaint:
+        description: >-
+          Korjaa keskeytyneen luonnin jäljet: merkitse Cloud Run -palvelu ja migraatiojob
+          ehjiksi, jotta niitä päivitetään eikä luoda uudelleen
+        type: boolean
+        default: false
 
 concurrency:
   group: deploy-test
@@ -32,6 +39,21 @@ jobs:
       TF_VAR_image_tag: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Tarkista ympäristön test muuttujat
+        env:
+          WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+          DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+        run: |
+          missing=()
+          [[ -n "$PROJECT_ID" ]] || missing+=(GCP_PROJECT_ID)
+          [[ -n "$REGION" ]] || missing+=(GCP_REGION)
+          [[ -n "$WIF_PROVIDER" ]] || missing+=(GCP_WIF_PROVIDER)
+          [[ -n "$DEPLOYER_SA" ]] || missing+=(GCP_DEPLOYER_SA)
+          if ((${#missing[@]})); then
+            echo "::error::Puuttuvat muuttujat: ${missing[*]}. Lisää ne kohtaan Settings > Environments > test > Environment variables (ei Secrets)."
+            exit 1
+          fi
 
       - name: Varmista, että CI on vihreä tälle commitille
         env:
@@ -64,6 +86,13 @@ jobs:
       - name: OpenTofu init
         working-directory: infra
         run: tofu init -input=false -backend-config="bucket=${PROJECT_ID}-tofu-state"
+
+      - name: Korjaa keskeytyneen luonnin jäljet
+        if: inputs.untaint
+        working-directory: infra
+        run: |
+          tofu untaint -allow-missing google_cloud_run_v2_service.app
+          tofu untaint -allow-missing google_cloud_run_v2_job.migrate
 
       # Rekisteri luodaan ensin, jotta kuvat voidaan työntää ennen palvelun luontia.
       - name: Kuvarekisteri
