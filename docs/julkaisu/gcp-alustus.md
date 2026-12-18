@@ -44,4 +44,4 @@ Itse IAP:n kytkeminen Cloud Run -palveluun ja käyttöoikeuksien antaminen tehd�
 
 ## Mitä seuraavaksi
 
-Kun vaiheet 1–5 on tehty, OpenTofu-määrittelyt (`infra/`) luovat verkon, tietokannan, salaisuudet, kuvarekisterin ja Cloud Run -palvelun, ja julkaisu käynnistetään GitHub Actionsin julkaisupainikkeesta.
+Kun vaiheet 1–5 on tehty, testiympäristö luodaan ja julkaistaan GitHub Actionsin julkaisupainikkeesta: [testiymparisto.md](testiymparisto.md).
