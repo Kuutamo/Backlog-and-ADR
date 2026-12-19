@@ -40,7 +40,7 @@ IAP tarvitsee OAuth-kirjautumisnäkymän. Projektissa ilman organisaatiota se m�
 1. **Google Auth Platform > Branding**: sovelluksen nimi (esim. "Backlog ja ADR, testi") ja tukisähköposti.
 2. **Audience**: valitse **External**, jotta organisaation ulkopuoliset Google-tilit (kuten Gmail) voivat kirjautua.
 
-Itse IAP:n kytkeminen Cloud Run -palveluun ja käyttöoikeuksien antaminen tehdään OpenTofulla seuraavassa vaiheessa.
+IAP kytketään Cloud Run -palveluun OpenTofulla. Ensimmäisen julkaisun jälkeen IAP:lle luodaan vielä oma OAuth-asiakas: ks. [testiymparisto.md](testiymparisto.md#iapn-oauth-asiakas-kerran-ensimmäisen-julkaisun-jälkeen).
 
 ## Mitä seuraavaksi
 

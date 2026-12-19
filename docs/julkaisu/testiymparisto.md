@@ -17,9 +17,32 @@ Testiympäristö on Google Cloudissa: Cloud Run -palvelu `backlog-test`, Cloud S
 
 Ensimmäinen julkaisu kestää noin 15–20 minuuttia, koska Cloud SQL -instanssin luonti on hidas. Myöhemmät julkaisut kestävät muutaman minuutin.
 
-### Jos IAP:n käyttöönotto epäonnistuu ensimmäisellä kerralla
+### IAP:n OAuth-asiakas (kerran ensimmäisen julkaisun jälkeen)
 
-Projektissa ilman organisaatiota IAP voi vaatia, että OAuth-asetukset luodaan kerran konsolissa. Jos `tofu apply` kaatuu IAP-virheeseen: avaa konsolissa **Cloud Run > backlog-test > Security**, valitse **Identity-Aware Proxy (IAP)**, hyväksy automaattisesti luotavat tunnukset (**Auto generate credentials**) ja aja julkaisu uudelleen.
+Projektissa ilman organisaatiota IAP tarvitsee oman OAuth-asiakkaan, eikä sitä voi luoda koodista. Ilman sitä kirjautuminen päättyy virheeseen *Error code 11* ([IAP:n virhekoodit](https://docs.cloud.google.com/iap/docs/faq), [Googlen ohje](https://docs.cloud.google.com/iap/docs/oauth-client-creation)).
+
+1. Konsolissa **APIs & Services > Credentials > Create credentials > OAuth client ID**, tyypiksi **Web application**, nimeksi esim. `iap-backlog-test`. Ota talteen Client ID ja Client secret.
+2. Lisää asiakkaan kohtaan **Authorized redirect URIs** (ei *JavaScript origins*) osoite, jossa `CLIENT_ID` on oma Client ID, ja tallenna. Voimaantulo kestää muutamasta minuutista pidempään; sitä ennen kirjautuminen päättyy virheeseen *redirect_uri_mismatch*.
+
+   ```
+   https://iap.googleapis.com/v1/oauth/clientIds/CLIENT_ID:handleRedirect
+   ```
+
+3. Kytke asiakas palveluun Cloud Shellissä ja poista tiedosto heti:
+
+   ```bash
+   cat > iap.yaml <<'YAML'
+   accessSettings:
+     oauthSettings:
+       clientId: CLIENT_ID
+       clientSecret: CLIENT_SECRET
+   YAML
+   gcloud iap settings set iap.yaml --project=<projektin-tunniste> \
+     --resource-type=cloud-run --region=europe-north1 --service=backlog-test
+   rm iap.yaml
+   ```
+
+Client secretiä ei tarvitse säilyttää muualla: se on Googlen tallessa, ja sen voi tarvittaessa luoda Credentials-sivulla uudelleen. Sitä ei laiteta repoon eikä GitHubiin.
 
 ### Jos julkaisu kaatuu viestiin "cannot destroy ... without setting deletion_protection=false"
 
