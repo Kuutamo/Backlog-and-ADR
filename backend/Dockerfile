@@ -5,7 +5,7 @@
 # Migraatiot ajetaan samalla kuvalla: alembic -c /app/alembic.ini upgrade head
 
 # --- Build: riippuvuudet ja sovellus virtuaaliympäristöön lukitiedoston mukaan -------------
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.9 /uv /bin/uv
 
@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --package api --no-editable
 
 # --- Ajo: vain virtuaaliympäristö ja migraatiot, ei build-työkaluja eikä root-käyttäjää -----
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app

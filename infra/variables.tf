@@ -24,7 +24,7 @@ variable "db_tier" {
 }
 
 variable "deletion_protection" {
-  description = "Estää tietokannan ja palvelun poiston. Aseta false vain ympäristön purkuun."
+  description = "Estää tietokannan poiston. Aseta false vain ympäristön purkuun."
   type        = bool
   default     = true
 }
