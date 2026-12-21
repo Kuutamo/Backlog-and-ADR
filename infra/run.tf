@@ -103,11 +103,14 @@ resource "google_cloud_run_v2_service" "app" {
     }
   }
 
-  # Julkaisut vaihtavat kuvat gcloudilla (deploy.yml). OpenTofu hallitsee muut asetukset.
+  # Julkaisut vaihtavat kuvat ja liikenteen gcloudilla (deploy.yml). OpenTofu hallitsee muut
+  # asetukset. Liikenne jätetään pois, jottei apply siirrä sitä palautuksen jälkeen takaisin
+  # rikkinäiselle revisiolle (D-11).
   lifecycle {
     ignore_changes = [
       template[0].containers[0].image,
       template[0].containers[1].image,
+      traffic,
       client,
       client_version,
     ]

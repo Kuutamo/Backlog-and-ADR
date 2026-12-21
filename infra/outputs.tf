@@ -7,3 +7,8 @@ output "registry" {
   description = "Konttikuvien rekisteri."
   value       = local.registry
 }
+
+output "smoke_service_account" {
+  description = "Savutestin palvelutili, jonka nimissä julkaisu kutsuu palvelua IAP:n läpi (D-11)."
+  value       = google_service_account.smoke.email
+}
