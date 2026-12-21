@@ -167,8 +167,20 @@ jobs:
           jq -n --arg sa "$smoke_sa" --arg aud "$URL/*" --argjson iat "$now" \
             '{iss: $sa, sub: $sa, aud: $aud, iat: $iat, exp: ($iat + 1800)}' \
             > "$RUNNER_TEMP/smoke-claims.json"
-          gcloud iam service-accounts sign-jwt "$RUNNER_TEMP/smoke-claims.json" \
-            "$RUNNER_TEMP/smoke.jwt" --iam-account="$smoke_sa" --project="$PROJECT_ID"
+          # Uuden allekirjoitusoikeuden voimaantulo voi kestää useita minuutteja (IAM), joten
+          # allekirjoitusta yritetään uudelleen enintään 10 minuuttia.
+          for attempt in $(seq 1 40); do
+            if gcloud iam service-accounts sign-jwt "$RUNNER_TEMP/smoke-claims.json" \
+              "$RUNNER_TEMP/smoke.jwt" --iam-account="$smoke_sa" --project="$PROJECT_ID"; then
+              break
+            fi
+            if ((attempt == 40)); then
+              echo "::error::Savutestin tunnuksen allekirjoitus epäonnistui 10 minuutin ajan."
+              exit 1
+            fi
+            echo "Allekirjoitusoikeus ei ole vielä voimassa, uusi yritys 15 sekunnin päästä."
+            sleep 15
+          done
           SMOKE_TOKEN=$(cat "$RUNNER_TEMP/smoke.jwt")
           rm "$RUNNER_TEMP/smoke.jwt"
           echo "::add-mask::$SMOKE_TOKEN"
