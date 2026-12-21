@@ -47,7 +47,7 @@ Migraatiot ajetaan backendin kuvalla ennen uuden version käyttöönottoa: `alem
 
 ## Testiympäristö Google Cloudissa
 
-Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautuminen IAP:llä ([ADR-012](docs/adr/0012-julkaisualusta-google-cloud.md)). Projektin kertaluonteinen perustaminen: [docs/julkaisu/gcp-alustus.md](docs/julkaisu/gcp-alustus.md). Julkaisu ajaa savutestin IAP:n läpi ja palauttaa epäonnistuessa edellisen version ([ADR-013](docs/adr/0013-julkaisun-savutesti-iapn-lapi.md)). Julkaisu, testikäyttäjät ja ylläpito: [docs/julkaisu/testiymparisto.md](docs/julkaisu/testiymparisto.md).
+Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautuminen IAP:llä ([ADR-012](docs/adr/0012-julkaisualusta-google-cloud.md)). Projektin kertaluonteinen perustaminen: [docs/julkaisu/gcp-alustus.md](docs/julkaisu/gcp-alustus.md). Jokainen merge päähaaraan julkaistaan automaattisesti, kun CI on vihreä ([ADR-014](docs/adr/0014-automaattinen-julkaisu.md)). Julkaisu ajaa savutestin IAP:n läpi ja palauttaa epäonnistuessa edellisen version ([ADR-013](docs/adr/0013-julkaisun-savutesti-iapn-lapi.md)). Julkaisu, testikäyttäjät ja ylläpito: [docs/julkaisu/testiymparisto.md](docs/julkaisu/testiymparisto.md).
 
 ## Työskentelytapa
 
@@ -55,7 +55,7 @@ Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautu
 2. Haara tarinan tunnisteella: `feature/B-01-lyhyt-kuvaus`.
 3. Ensin testit hyväksymiskriteereistä, sitten toteutus.
 4. Pull request, jonka CI tarkistaa (ruff, mypy, import-linter, pytest, ESLint, Prettier, Vitest, build ja generoitujen tyyppien ajantasaisuus). Jos backendin rajapinta muuttuu, aja `make types` ja commitoi tulokset ([ADR-008](docs/adr/0008-rajapintatyyppien-generointi.md)).
-5. Katselmointi ja squash merge päähaaraan.
+5. Katselmointi ja squash merge päähaaraan. Merge julkaistaan testiympäristöön automaattisesti.
 6. Tarina merkitään valmiiksi, ja merkittävä valinta kirjataan ADR:ksi.
 
 Clauden kanssa työskennellessä repon Stop-hook ajaa `make check` -komennon ennen kuin Claude saa lopettaa ja nostaa esiin testien heikentämisen merkit ([ADR-010](docs/adr/0010-testien-pakotus.md)).

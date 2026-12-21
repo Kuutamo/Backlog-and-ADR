@@ -1,8 +1,13 @@
 name: Julkaisu testiympäristöön
 
-# Julkaisu käynnistetään aluksi käsin (Actions > Julkaisu testiympäristöön > Run workflow),
-# jotta prosessiin voi tutustua (ADR-012). Automaattinen julkaisu mergestä tulee myöhemmin (D-05).
+# Jokainen merge päähaaraan julkaistaan automaattisesti, kun päähaaran CI on mennyt läpi
+# (D-05, ADR-014). Julkaisun voi käynnistää myös käsin: Actions > Julkaisu testiympäristöön >
+# Run workflow. Job gate päättää, julkaistaanko ajo ja mikä commit.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       untaint:
@@ -12,20 +17,41 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  group: deploy-test
-  cancel-in-progress: false
-
 permissions:
   contents: read
-  actions: read
-  id-token: write # Workload Identity Federation: lyhytikäinen tunnus GitHubin OIDC-tokenilla
 
 jobs:
+  gate:
+    name: Päätä, julkaistaanko
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+      sha: ${{ steps.gate.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tarkista ajon alkuperä, CI:n tulos ja commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')
+          python3 scripts/src/tools/deploy_gate.py --main-sha "$main_sha"
+
   deploy:
     name: Julkaise päähaara testiympäristöön
-    if: github.ref == 'refs/heads/main'
+    needs: gate
+    if: needs.gate.outputs.deploy == 'true'
     runs-on: ubuntu-latest
+    # Yksi julkaisu kerrallaan. Ryhmä on tässä eikä koko työnkulussa, jotta portin hylkäämä ajo
+    # ei syrjäytä jonottavaa julkaisua.
+    concurrency:
+      group: deploy-test
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      id-token: write # Workload Identity Federation: lyhytikäinen tunnus GitHubin OIDC-tokenilla
     environment:
       name: test
       url: ${{ steps.url.outputs.url }}
@@ -33,13 +59,15 @@ jobs:
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
-      IMAGE_TAG: ${{ github.sha }}
+      IMAGE_TAG: ${{ needs.gate.outputs.sha }}
       TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
       TF_VAR_region: ${{ vars.GCP_REGION }}
-      TF_VAR_image_tag: ${{ github.sha }}
+      TF_VAR_image_tag: ${{ needs.gate.outputs.sha }}
       TF_VAR_deployer_service_account: ${{ vars.GCP_DEPLOYER_SA }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
 
       - name: Tarkista ympäristön test muuttujat
         env:
@@ -60,10 +88,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" \
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$IMAGE_TAG&status=success" \
             --jq '.total_count')
           if [[ "$ok" == "0" ]]; then
-            echo "::error::CI ei ole vihreä commitille $GITHUB_SHA. Odota CI:n valmistumista tai korjaa se ensin."
+            echo "::error::CI ei ole vihreä commitille $IMAGE_TAG. Odota CI:n valmistumista tai korjaa se ensin."
             exit 1
           fi
 
