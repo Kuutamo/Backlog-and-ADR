@@ -13,7 +13,7 @@ def test_existing_rows_get_initial_status(engine: Engine, database_url: str) -> 
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("sqlalchemy.url", database_url)
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE TABLE stories, adrs"))
+        connection.execute(text("TRUNCATE TABLE acceptance_criteria, stories, adrs"))
     command.downgrade(config, "0002")
     try:
         with engine.begin() as connection:
@@ -34,7 +34,7 @@ def test_existing_rows_get_initial_status(engine: Engine, database_url: str) -> 
         adr = connection.execute(
             text("SELECT status, status_changed_at = created_at, superseded_by FROM adrs")
         ).one()
-        connection.execute(text("TRUNCATE TABLE stories, adrs"))
+        connection.execute(text("TRUNCATE TABLE acceptance_criteria, stories, adrs"))
 
     assert story_status == "backlog"
     assert tuple(adr) == ("proposed", True, None)

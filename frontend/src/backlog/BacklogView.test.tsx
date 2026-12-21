@@ -10,6 +10,7 @@ function story(overrides: Partial<Story>): Story {
     title: "Tarina",
     description: null,
     status: "backlog",
+    acceptance_criteria: [],
     created_at: "2026-11-22T10:00:00Z",
     ...overrides,
   };
@@ -229,5 +230,96 @@ describe("BacklogView", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Tarinaa ei löydy");
     expect(screen.getByLabelText("Tila: Kanban")).toHaveDisplayValue("Backlog");
+  });
+  it("näyttää tarinan hyväksymiskriteerit listana (B-03)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([story({ id: "7", title: "Kriteerit", acceptance_criteria: ["Eka", "Toka"] })]),
+    );
+
+    render(<BacklogView />);
+
+    const list = await screen.findByRole("list", { name: "Hyväksymiskriteerit: Kriteerit" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Eka", "Toka"]);
+  });
+
+  it("ei näytä kriteerilistaa, jos kriteerejä ei ole (B-03)", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([story({ id: "7", title: "Ilman" })]));
+
+    render(<BacklogView />);
+
+    await screen.findByText("Ilman");
+    expect(screen.queryByRole("list", { name: /Hyväksymiskriteerit/ })).not.toBeInTheDocument();
+  });
+
+  it("lisää uudelle tarinalle useita kriteerejä ja ohittaa tyhjät (B-03)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(
+        jsonResponse(story({ id: "2", title: "Uusi", acceptance_criteria: ["Eka", "Toka"] }), 201),
+      );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Backlogissa ei ole vielä tarinoita.");
+    const form = screen.getByRole("form", { name: "Uusi tarina" });
+
+    await user.type(within(form).getByLabelText("Otsikko"), "Uusi");
+    await user.type(within(form).getByLabelText("Hyväksymiskriteeri 1"), " Eka ");
+    await user.click(within(form).getByRole("button", { name: "Lisää kriteeri" }));
+    await user.click(within(form).getByRole("button", { name: "Lisää kriteeri" }));
+    await user.type(within(form).getByLabelText("Hyväksymiskriteeri 3"), "Toka");
+    await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ title: "Uusi", acceptance_criteria: ["Eka", "Toka"] }),
+      }),
+    );
+    expect(
+      await screen.findByRole("list", { name: "Hyväksymiskriteerit: Uusi" }),
+    ).toBeInTheDocument();
+    expect(within(form).getByLabelText("Hyväksymiskriteeri 1")).toHaveValue("");
+    expect(within(form).queryByLabelText("Hyväksymiskriteeri 2")).not.toBeInTheDocument();
+  });
+
+  it("muokkaa tarinan kriteerejä: lisää ja poistaa rivejä (B-03)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([story({ id: "7", title: "Vanha", acceptance_criteria: ["Pois", "Jää"] })]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(story({ id: "7", title: "Vanha", acceptance_criteria: ["Jää", "Uusi"] })),
+      );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+
+    await user.click(await screen.findByRole("button", { name: "Muokkaa: Vanha" }));
+    const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
+    expect(within(form).getByLabelText("Hyväksymiskriteeri 1")).toHaveValue("Pois");
+    expect(within(form).getByLabelText("Hyväksymiskriteeri 2")).toHaveValue("Jää");
+    await user.click(within(form).getByRole("button", { name: "Poista kriteeri 1" }));
+    await user.click(within(form).getByRole("button", { name: "Lisää kriteeri" }));
+    await user.type(within(form).getByLabelText("Hyväksymiskriteeri 2"), "Uusi");
+    await user.click(within(form).getByRole("button", { name: "Tallenna" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories/7",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          title: "Vanha",
+          description: null,
+          acceptance_criteria: ["Jää", "Uusi"],
+        }),
+      }),
+    );
+    const list = await screen.findByRole("list", { name: "Hyväksymiskriteerit: Vanha" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Jää", "Uusi"]);
   });
 });

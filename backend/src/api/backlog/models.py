@@ -4,8 +4,18 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.db import Base
 
@@ -45,3 +55,29 @@ class Story(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
+    criteria: Mapped[list["AcceptanceCriterion"]] = relationship(
+        order_by="AcceptanceCriterion.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+    )
+
+    @property
+    def acceptance_criteria(self) -> list[str]:
+        """Hyväksymiskriteerien tekstit järjestyksessä (B-03)."""
+        return [criterion.text for criterion in self.criteria]
+
+
+class AcceptanceCriterion(Base):
+    """Tarinan hyväksymiskriteeri (B-03). Järjestys tallennetaan sarakkeeseen position."""
+
+    __tablename__ = "acceptance_criteria"
+    # Sama rajoite ja nimi kuin migraatiossa 0004.
+    __table_args__ = (
+        UniqueConstraint("story_id", "position", name="uq_acceptance_criteria_story_position"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    story_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("stories.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)

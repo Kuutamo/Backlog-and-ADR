@@ -15,11 +15,25 @@ Title = Annotated[
 ]
 
 
+def clean_criteria(values: list[str]) -> list[str]:
+    """Poistaa välilyönnit reunoilta ja ohittaa tyhjät kriteerit (B-03)."""
+    return [stripped for value in values if (stripped := value.strip())]
+
+
 class StoryCreate(BaseModel):
     """Uuden tarinan tiedot."""
 
     title: Title
     description: str | None = Field(default=None, description="Vapaamuotoinen kuvaus.")
+    acceptance_criteria: list[str] = Field(
+        default_factory=list,
+        description="Hyväksymiskriteerit järjestyksessä. Tyhjät rivit ohitetaan.",
+    )
+
+    @field_validator("acceptance_criteria")
+    @classmethod
+    def criteria(cls, values: list[str]) -> list[str]:
+        return clean_criteria(values)
 
 
 class StoryUpdate(BaseModel):
@@ -34,10 +48,16 @@ class StoryUpdate(BaseModel):
         description="Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis).",
     )
 
-    @field_validator("title", "status")
+    acceptance_criteria: list[str] | None = Field(
+        default=None,
+        description="Hyväksymiskriteerit järjestyksessä (B-03). Korvaa aiemmat kokonaan; "
+        "tyhjä lista poistaa kaikki. Tyhjät rivit ohitetaan.",
+    )
+
+    @field_validator("title", "status", "acceptance_criteria")
     @classmethod
     def not_null(cls, value: object) -> object:
-        # Kentän saa jättää pois, mutta otsikkoa tai tilaa ei voi poistaa null-arvolla.
+        # Kentän saa jättää pois, mutta otsikkoa, tilaa tai kriteerejä ei voi antaa null-arvona.
         if value is None:
             raise ValueError("Kenttä ei voi olla tyhjä")
         return value
@@ -49,6 +69,11 @@ class StoryUpdate(BaseModel):
             return None
         return value.strip() or None
 
+    @field_validator("acceptance_criteria")
+    @classmethod
+    def criteria(cls, values: list[str] | None) -> list[str] | None:
+        return None if values is None else clean_criteria(values)
+
 
 class StoryRead(BaseModel):
     """Tallennettu tarina."""
@@ -59,4 +84,5 @@ class StoryRead(BaseModel):
     title: str
     description: str | None
     status: StoryStatus
+    acceptance_criteria: list[str]
     created_at: datetime

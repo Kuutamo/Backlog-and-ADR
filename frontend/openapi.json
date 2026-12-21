@@ -698,6 +698,14 @@
             ],
             "title": "Description",
             "description": "Vapaamuotoinen kuvaus."
+          },
+          "acceptance_criteria": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acceptance Criteria",
+            "description": "Hyväksymiskriteerit järjestyksessä. Tyhjät rivit ohitetaan."
           }
         },
         "type": "object",
@@ -730,6 +738,13 @@
           "status": {
             "$ref": "#/components/schemas/StoryStatus"
           },
+          "acceptance_criteria": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Acceptance Criteria"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -737,7 +752,7 @@
           }
         },
         "type": "object",
-        "required": ["id", "title", "description", "status", "created_at"],
+        "required": ["id", "title", "description", "status", "acceptance_criteria", "created_at"],
         "title": "StoryRead",
         "description": "Tallennettu tarina."
       },
@@ -785,6 +800,21 @@
               }
             ],
             "description": "Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis)."
+          },
+          "acceptance_criteria": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Criteria",
+            "description": "Hyväksymiskriteerit järjestyksessä (B-03). Korvaa aiemmat kokonaan; tyhjä lista poistaa kaikki. Tyhjät rivit ohitetaan."
           }
         },
         "type": "object",

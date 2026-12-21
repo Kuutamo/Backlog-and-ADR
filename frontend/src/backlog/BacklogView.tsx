@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 
 import { createStory, fetchStories, type Story } from "../api/stories";
+import { cleanCriteria, CriteriaFields } from "./CriteriaFields";
 import { StoryItem } from "./StoryItem";
 
 export function BacklogView() {
@@ -9,6 +10,7 @@ export function BacklogView() {
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [criteria, setCriteria] = useState<string[]>([""]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -39,13 +41,16 @@ export function BacklogView() {
     setError(null);
     try {
       const trimmedDescription = description.trim();
+      const cleanedCriteria = cleanCriteria(criteria);
       const created = await createStory({
         title: trimmedTitle,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
+        ...(cleanedCriteria.length > 0 ? { acceptance_criteria: cleanedCriteria } : {}),
       });
       setStories((current) => [created, ...current]);
       setTitle("");
       setDescription("");
+      setCriteria([""]);
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -57,7 +62,7 @@ export function BacklogView() {
     <section aria-labelledby="backlog-heading">
       <h2 id="backlog-heading">Backlog</h2>
 
-      <form onSubmit={(event) => void handleSubmit(event)} noValidate>
+      <form aria-label="Uusi tarina" onSubmit={(event) => void handleSubmit(event)} noValidate>
         <label htmlFor="story-title">Otsikko</label>
         <input
           id="story-title"
@@ -72,6 +77,7 @@ export function BacklogView() {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
+        <CriteriaFields idPrefix="story-new" rows={criteria} onChange={setCriteria} />
         <button type="submit" disabled={saving}>
           Lisää tarina
         </button>
