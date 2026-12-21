@@ -124,11 +124,13 @@ jobs:
             --image="$REGISTRY/api:$IMAGE_TAG"
           gcloud run jobs execute migrate --region="$REGION" --project="$PROJECT_ID" --wait
 
-      # Savutestin epäonnistuessa liikenne palautetaan tälle revisiolle (D-11).
+      # Savutestin epäonnistuessa liikenne palautetaan revisiolle, joka palvelee nyt (D-11).
+      # Uusin valmis revisio ei kelpaa: edellisen palautuksen jälkeen se on rikkinäinen versio.
       - name: Ota talteen nykyinen versio palautusta varten
         run: |
           previous=$(gcloud run services describe backlog-test --region="$REGION" \
-            --project="$PROJECT_ID" --format='value(status.latestReadyRevisionName)')
+            --project="$PROJECT_ID" --format=json \
+            | jq -r '[.status.traffic[]? | select(.percent > 0)] | max_by(.percent) | .revisionName // empty')
           echo "Nykyinen versio: ${previous:-ei aiempaa}"
           echo "PREVIOUS_REVISION=$previous" >> "$GITHUB_ENV"
 
