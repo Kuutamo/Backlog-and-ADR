@@ -16,4 +16,6 @@ export interface StoryUpdate {
   description?: string | null;
   /** Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis). */
   status?: StoryStatus | null;
+  /** Hyväksymiskriteerit järjestyksessä (B-03). Korvaa aiemmat kokonaan; tyhjä lista poistaa kaikki. Tyhjät rivit ohitetaan. */
+  acceptance_criteria?: string[] | null;
 }

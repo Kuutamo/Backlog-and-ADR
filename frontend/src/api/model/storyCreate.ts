@@ -18,4 +18,6 @@ export interface StoryCreate {
   title: string;
   /** Vapaamuotoinen kuvaus. */
   description?: string | null;
+  /** Hyväksymiskriteerit järjestyksessä. Tyhjät rivit ohitetaan. */
+  acceptance_criteria?: string[];
 }

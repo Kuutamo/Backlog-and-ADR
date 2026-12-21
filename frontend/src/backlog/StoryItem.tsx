@@ -7,6 +7,7 @@ import {
   type StoryStatus,
   updateStory,
 } from "../api/stories";
+import { cleanCriteria, CriteriaFields, toCriteriaRows } from "./CriteriaFields";
 
 interface Props {
   story: Story;
@@ -16,11 +17,12 @@ interface Props {
 
 type Mode = "view" | "edit" | "confirm-delete";
 
-/** Yksi backlogin tarina: tilan vaihto, muokkaus ja poisto (B-02, B-05). */
+/** Yksi backlogin tarina: tilan vaihto, muokkaus, poisto ja kriteerit (B-02, B-03, B-05). */
 export function StoryItem({ story, onUpdated, onDeleted }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [title, setTitle] = useState(story.title);
   const [description, setDescription] = useState(story.description ?? "");
+  const [criteria, setCriteria] = useState<string[]>(toCriteriaRows(story.acceptance_criteria));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +50,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
   function startEditing() {
     setTitle(story.title);
     setDescription(story.description ?? "");
+    setCriteria(toCriteriaRows(story.acceptance_criteria));
     setError(null);
     setMode("edit");
   }
@@ -61,10 +64,13 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
     }
     void run(async () => {
       const trimmedDescription = description.trim();
+      const cleanedCriteria = cleanCriteria(criteria);
+      const criteriaChanged = !sameCriteria(cleanedCriteria, story.acceptance_criteria);
       onUpdated(
         await updateStory(story.id, {
           title: trimmedTitle,
           description: trimmedDescription || null,
+          ...(criteriaChanged ? { acceptance_criteria: cleanedCriteria } : {}),
         }),
       );
       setMode("view");
@@ -96,6 +102,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
+          <CriteriaFields idPrefix={`story-${story.id}`} rows={criteria} onChange={setCriteria} />
           <button type="submit" disabled={busy}>
             Tallenna
           </button>
@@ -112,6 +119,13 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
     <li>
       <strong>{story.title}</strong>
       {story.description && <p>{story.description}</p>}
+      {story.acceptance_criteria.length > 0 && (
+        <ol aria-label={`Hyväksymiskriteerit: ${story.title}`}>
+          {story.acceptance_criteria.map((criterion, index) => (
+            <li key={index}>{criterion}</li>
+          ))}
+        </ol>
+      )}
 
       <label htmlFor={`story-${story.id}-status`}>Tila</label>
       <select
@@ -156,6 +170,10 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
       {error && <p role="alert">{error}</p>}
     </li>
   );
+}
+
+function sameCriteria(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((criterion, index) => criterion === b[index]);
 }
 
 function errorMessage(reason: unknown): string {

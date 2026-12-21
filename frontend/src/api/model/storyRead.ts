@@ -15,5 +15,6 @@ export interface StoryRead {
   title: string;
   description: string | null;
   status: StoryStatus;
+  acceptance_criteria: string[];
   created_at: string;
 }
