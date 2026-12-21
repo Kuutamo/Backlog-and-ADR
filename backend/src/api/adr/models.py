@@ -5,11 +5,14 @@ from datetime import datetime
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.db import Base
 
 TITLE_MAX_LENGTH = 200
+TAG_MAX_LENGTH = 50
+TAGS_MAX_COUNT = 20
 
 
 class AdrStatus(StrEnum):
@@ -45,6 +48,8 @@ class Adr(Base):
     decision: Mapped[str] = mapped_column(Text)
     alternatives: Mapped[str | None] = mapped_column(Text)
     consequences: Mapped[str | None] = mapped_column(Text)
+    # Pienillä kirjaimilla, aakkosjärjestyksessä ja ilman toistoja (ADR-015).
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     status: Mapped[AdrStatus] = mapped_column(
         Enum(
             AdrStatus,

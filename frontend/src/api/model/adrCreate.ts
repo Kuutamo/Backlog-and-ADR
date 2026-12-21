@@ -30,4 +30,6 @@ export interface AdrCreate {
   alternatives?: string | null;
   /** Päätöksen seuraukset. */
   consequences?: string | null;
+  /** Tagit. Tallennetaan pienillä kirjaimilla ja ilman toistoja. */
+  tags?: string[];
 }

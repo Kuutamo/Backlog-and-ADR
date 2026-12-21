@@ -1,7 +1,10 @@
 import type { NewAdr } from "../api/adrs";
 
+/** Tekstikentät. Tageilla on oma kenttänsä, koska niitä voi muokata kaikissa tiloissa (A-04). */
+export type AdrTextField = Exclude<keyof NewAdr, "tags">;
+
 export interface AdrField {
-  name: keyof NewAdr;
+  name: AdrTextField;
   label: string;
   required: boolean;
 }
@@ -15,7 +18,7 @@ export const ADR_FIELDS: AdrField[] = [
   { name: "consequences", label: "Seuraukset", required: false },
 ];
 
-export type AdrFormValues = Record<keyof NewAdr, string>;
+export type AdrFormValues = Record<AdrTextField, string>;
 
 export const EMPTY_ADR_FORM: AdrFormValues = {
   title: "",
@@ -30,4 +33,14 @@ export function missingRequiredFields(values: AdrFormValues): string[] {
   return ADR_FIELDS.filter((field) => field.required && !values[field.name].trim()).map(
     (field) => field.label,
   );
+}
+
+export const TAGS_LABEL = "Tagit (pilkulla erotettuna)";
+
+/** "data, backend, " -> ["data", "backend"]. Palvelin yhtenäistää kirjoitusasun (ADR-015). */
+export function parseTags(value: string): string[] {
+  return value
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 }
