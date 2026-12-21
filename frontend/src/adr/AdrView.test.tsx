@@ -17,6 +17,7 @@ function adr(overrides: Partial<Adr>): Adr {
     status: "proposed",
     status_changed_at: "2026-11-22T10:00:00Z",
     superseded_by: null,
+    supersedes: [],
     created_at: "2026-11-22T10:00:00Z",
     ...overrides,
   };
@@ -208,6 +209,58 @@ describe("AdrView", () => {
       }),
     );
     expect(await screen.findByText(/korvaava: ADR-003/)).toBeInTheDocument();
+  });
+
+  it("linkittää korvatun ja korvaavan ADR:n toisiinsa (A-03)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        adr({ status: "superseded", superseded_by: 3 }),
+        adr({
+          id: "2",
+          number: 2,
+          identifier: "ADR-002",
+          status: "superseded",
+          superseded_by: 3,
+        }),
+        adr({
+          id: "3",
+          number: 3,
+          identifier: "ADR-003",
+          status: "accepted",
+          supersedes: [1, 2],
+        }),
+      ]),
+    );
+
+    render(<AdrView />);
+
+    const items = await screen.findAllByRole("listitem");
+    const [first, , replacement] = items as [HTMLElement, HTMLElement, HTMLElement];
+    const toReplacement = within(first).getByRole("link", { name: "korvaava: ADR-003" });
+    expect(toReplacement).toHaveAttribute("href", `#${replacement.id}`);
+    const toFirst = within(replacement).getByRole("link", { name: "korvaa: ADR-001" });
+    expect(toFirst).toHaveAttribute("href", `#${first.id}`);
+    expect(within(replacement).getByRole("link", { name: "korvaa: ADR-002" })).toBeInTheDocument();
+  });
+
+  it("näyttää linkin molemmissa heti korvaamisen jälkeen (A-03)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          adr({ status: "accepted" }),
+          adr({ id: "2", number: 2, identifier: "ADR-002", status: "accepted" }),
+        ]),
+      )
+      .mockResolvedValueOnce(jsonResponse(adr({ status: "superseded", superseded_by: 2 })));
+    const user = userEvent.setup();
+    render(<AdrView />);
+
+    await user.click(await screen.findByRole("button", { name: "Korvaa ADR-001" }));
+    await user.selectOptions(screen.getByLabelText("Korvaava päätös"), "2");
+    await user.click(screen.getByRole("button", { name: "Merkitse korvatuksi" }));
+
+    expect(await screen.findByRole("link", { name: "korvaava: ADR-002" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "korvaa: ADR-001" })).toBeInTheDocument();
   });
 
   it("muokkaa ehdotettua ADR:ää", async () => {

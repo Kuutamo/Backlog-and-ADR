@@ -549,7 +549,16 @@
                 "type": "null"
               }
             ],
-            "title": "Superseded By"
+            "title": "Superseded By",
+            "description": "Tämän ADR:n korvaavan ADR:n numero."
+          },
+          "supersedes": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Supersedes",
+            "description": "Numerot ADR:istä, jotka tämä ADR korvaa."
           },
           "created_at": {
             "type": "string",
@@ -575,6 +584,7 @@
           "status",
           "status_changed_at",
           "superseded_by",
+          "supersedes",
           "created_at",
           "identifier"
         ],

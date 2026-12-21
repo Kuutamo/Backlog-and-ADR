@@ -114,7 +114,8 @@ class AdrRead(BaseModel):
     consequences: str | None
     status: AdrStatus
     status_changed_at: datetime
-    superseded_by: int | None
+    superseded_by: int | None = Field(description="Tämän ADR:n korvaavan ADR:n numero.")
+    supersedes: list[int] = Field(description="Numerot ADR:istä, jotka tämä ADR korvaa.")
     created_at: datetime
 
     @computed_field  # type: ignore[prop-decorator]
