@@ -75,6 +75,47 @@ def test_accepted_adr_is_superseded_by_accepted_adr(client: TestClient) -> None:
     assert response.json()["superseded_by"] == 2
 
 
+def test_link_is_visible_in_both_adrs(client: TestClient) -> None:
+    """A-03, hyväksymiskriteeri: linkki näkyy molemmissa ADR:issä."""
+    for number in (1, 2):
+        create_adr(client)
+        change_status(client, number, "accepted")
+
+    superseded = change_status(client, 1, "superseded", superseded_by=2).json()
+
+    assert (superseded["superseded_by"], superseded["supersedes"]) == (2, [])
+    replacement = client.get("/adrs/2").json()
+    assert (replacement["superseded_by"], replacement["supersedes"]) == (None, [1])
+    assert [adr["supersedes"] for adr in client.get("/adrs").json()] == [[], [1]]
+
+
+def test_adr_can_supersede_several_adrs(client: TestClient) -> None:
+    for number in (1, 2, 3):
+        create_adr(client)
+        change_status(client, number, "accepted")
+
+    change_status(client, 2, "superseded", superseded_by=3)
+    change_status(client, 1, "superseded", superseded_by=3)
+
+    assert client.get("/adrs/3").json()["supersedes"] == [1, 2]
+
+
+def test_chain_shows_only_direct_links(client: TestClient) -> None:
+    for number in (1, 2, 3):
+        create_adr(client)
+        change_status(client, number, "accepted")
+
+    change_status(client, 1, "superseded", superseded_by=2)
+    middle = change_status(client, 2, "superseded", superseded_by=3).json()
+
+    assert (middle["superseded_by"], middle["supersedes"]) == (3, [1])
+    assert client.get("/adrs/3").json()["supersedes"] == [2]
+
+
+def test_new_adr_supersedes_nothing(client: TestClient) -> None:
+    assert create_adr(client)["supersedes"] == []
+
+
 @pytest.mark.parametrize(
     ("replacement", "replacement_status"),
     [(1, "accepted"), (2, "proposed"), (99, None)],

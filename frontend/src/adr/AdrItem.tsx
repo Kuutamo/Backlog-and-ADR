@@ -84,7 +84,7 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
 
   if (mode === "edit") {
     return (
-      <li>
+      <li id={anchorId(adr.number)}>
         <form aria-label={`Muokkaa ${adr.identifier}`} onSubmit={handleSave} noValidate>
           {ADR_FIELDS.map((field) => {
             const id = `adr-${adr.number}-${field.name}`;
@@ -128,11 +128,15 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
   );
 
   return (
-    <li>
+    <li id={anchorId(adr.number)}>
       <strong>{adr.identifier}</strong> {adr.title}{" "}
       <span>
         ({ADR_STATUS_LABELS[adr.status]} {formatDate(adr.status_changed_at)}
-        {adr.superseded_by !== null && `, korvaava: ${formatIdentifier(adr.superseded_by)}`})
+        {adr.superseded_by !== null && <AdrLink label="korvaava" number={adr.superseded_by} />}
+        {adr.supersedes.map((number) => (
+          <AdrLink key={number} label="korvaa" number={number} />
+        ))}
+        )
       </span>
       {adr.status === "proposed" && (
         <>
@@ -196,6 +200,19 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
       {error && <p role="alert">{error}</p>}
     </li>
   );
+}
+
+/** Linkki toiseen päätökseen samalla sivulla (A-03). */
+function AdrLink({ label, number }: { label: string; number: number }) {
+  return (
+    <>
+      , <a href={`#${anchorId(number)}`}>{`${label}: ${formatIdentifier(number)}`}</a>
+    </>
+  );
+}
+
+function anchorId(number: number): string {
+  return `adr-${number}`;
 }
 
 function toFormValues(adr: Adr): AdrFormValues {

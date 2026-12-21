@@ -92,17 +92,25 @@ export function AdrView() {
               key={adr.id}
               adr={adr}
               allAdrs={adrs}
-              onUpdated={(updated) =>
-                setAdrs((current) =>
-                  current.map((item) => (item.id === updated.id ? updated : item)),
-                )
-              }
+              onUpdated={(updated) => setAdrs((current) => withUpdatedAdr(current, updated))}
             />
           ))}
         </ul>
       )}
     </section>
   );
+}
+
+/** Vie muutoksen listaan. Korvaaminen näkyy heti myös korvaavassa ADR:ssä (A-03). */
+function withUpdatedAdr(adrs: Adr[], updated: Adr): Adr[] {
+  return adrs.map((item) => {
+    if (item.id === updated.id) return updated;
+    if (item.number === updated.superseded_by && !item.supersedes.includes(updated.number)) {
+      const supersedes = [...item.supersedes, updated.number].sort((a, b) => a - b);
+      return { ...item, supersedes };
+    }
+    return item;
+  });
 }
 
 function toNewAdr(values: AdrFormValues): NewAdr {
