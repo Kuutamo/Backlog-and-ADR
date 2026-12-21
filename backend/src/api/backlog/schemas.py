@@ -6,13 +6,19 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from api.backlog.models import TITLE_MAX_LENGTH, StoryStatus
+from api.backlog.models import TITLE_MAX_LENGTH, StoryPriority, StoryStatus
 
 Title = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_LENGTH),
     Field(description="Tarinan otsikko. Pakollinen, välilyönnit reunoilta poistetaan."),
 ]
+
+
+PRIORITY_DESCRIPTION = (
+    "Prioriteetti MoSCoW-asteikolla (B-04): must, should, could tai wont. "
+    "null tarkoittaa, ettei tarinaa ole priorisoitu."
+)
 
 
 def clean_criteria(values: list[str]) -> list[str]:
@@ -25,6 +31,7 @@ class StoryCreate(BaseModel):
 
     title: Title
     description: str | None = Field(default=None, description="Vapaamuotoinen kuvaus.")
+    priority: StoryPriority | None = Field(default=None, description=PRIORITY_DESCRIPTION)
     acceptance_criteria: list[str] = Field(
         default_factory=list,
         description="Hyväksymiskriteerit järjestyksessä. Tyhjät rivit ohitetaan.",
@@ -48,6 +55,7 @@ class StoryUpdate(BaseModel):
         description="Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis).",
     )
 
+    priority: StoryPriority | None = Field(default=None, description=PRIORITY_DESCRIPTION)
     acceptance_criteria: list[str] | None = Field(
         default=None,
         description="Hyväksymiskriteerit järjestyksessä (B-03). Korvaa aiemmat kokonaan; "
@@ -84,5 +92,6 @@ class StoryRead(BaseModel):
     title: str
     description: str | None
     status: StoryStatus
+    priority: StoryPriority | None
     acceptance_criteria: list[str]
     created_at: datetime

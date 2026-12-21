@@ -3,15 +3,15 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
-from api.backlog.models import AcceptanceCriterion, Story
+from api.backlog.models import PRIORITY_ORDER, AcceptanceCriterion, Story, StoryPriority
 from api.backlog.schemas import StoryCreate, StoryUpdate
 
 
 def create_story(session: Session, data: StoryCreate) -> Story:
-    story = Story(title=data.title, description=data.description)
+    story = Story(title=data.title, description=data.description, priority=data.priority)
     _set_criteria(story, data.acceptance_criteria)
     session.add(story)
     session.commit()
@@ -19,9 +19,22 @@ def create_story(session: Session, data: StoryCreate) -> Story:
     return story
 
 
-def list_stories(session: Session) -> Sequence[Story]:
-    """Palauttaa tarinat uusimmasta vanhimpaan."""
-    return session.scalars(select(Story).order_by(Story.created_at.desc())).all()
+def list_stories(
+    session: Session, priorities: Sequence[StoryPriority] | None = None
+) -> Sequence[Story]:
+    """Palauttaa tarinat prioriteettijärjestyksessä ja saman prioriteetin sisällä uusimman ensin.
+
+    Priorisoimattomat tulevat viimeisenä. Jos prioriteetteja annetaan, vain ne palautetaan (B-04).
+    """
+    rank = case(
+        {priority: index for index, priority in enumerate(PRIORITY_ORDER)},
+        value=Story.priority,
+        else_=len(PRIORITY_ORDER),
+    )
+    query = select(Story).order_by(rank, Story.created_at.desc())
+    if priorities:
+        query = query.where(Story.priority.in_(priorities))
+    return session.scalars(query).all()
 
 
 def get_story(session: Session, story_id: uuid.UUID) -> Story | None:

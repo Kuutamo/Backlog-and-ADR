@@ -30,6 +30,19 @@ class StoryStatus(StrEnum):
     DONE = "done"
 
 
+class StoryPriority(StrEnum):
+    """Tarinan prioriteetti MoSCoW-asteikolla (B-04). Tyhjä arvo tarkoittaa "Ei priorisoitu"."""
+
+    MUST = "must"
+    SHOULD = "should"
+    COULD = "could"
+    WONT = "wont"
+
+
+# Listan järjestys: Must ensin, priorisoimattomat viimeisenä (B-04).
+PRIORITY_ORDER: tuple[StoryPriority, ...] = tuple(StoryPriority)
+
+
 class Story(Base):
     """Käyttäjätarina."""
 
@@ -37,6 +50,10 @@ class Story(Base):
     # Sama rajoite ja nimi kuin migraatiossa 0003 (ADR-007).
     __table_args__ = (
         CheckConstraint("status IN ('backlog', 'in_progress', 'done')", name="ck_stories_status"),
+        # Sama rajoite ja nimi kuin migraatiossa 0005 (B-04).
+        CheckConstraint(
+            "priority IN ('must', 'should', 'could', 'wont')", name="ck_stories_priority"
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -51,6 +68,15 @@ class Story(Base):
         ),
         default=StoryStatus.BACKLOG,
         server_default=StoryStatus.BACKLOG.value,
+    )
+    priority: Mapped[StoryPriority | None] = mapped_column(
+        Enum(
+            StoryPriority,
+            native_enum=False,
+            length=10,
+            values_callable=lambda priorities: [priority.value for priority in priorities],
+        ),
+        default=None,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()

@@ -1,8 +1,25 @@
 import { type FormEvent, useEffect, useState } from "react";
 
-import { createStory, fetchStories, type Story } from "../api/stories";
+import {
+  createStory,
+  fetchStories,
+  sortStories,
+  type Story,
+  STORY_PRIORITIES,
+  type StoryPriority,
+  UNPRIORITIZED_LABEL,
+} from "../api/stories";
 import { cleanCriteria, CriteriaFields } from "./CriteriaFields";
 import { StoryItem } from "./StoryItem";
+
+/** Suodattimen arvo: kaikki, yksi prioriteetti tai priorisoimattomat (B-04). */
+type PriorityFilter = "all" | "none" | StoryPriority;
+
+function matchesFilter(story: Story, filter: PriorityFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "none") return story.priority === null;
+  return story.priority === filter;
+}
 
 export function BacklogView() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -10,14 +27,16 @@ export function BacklogView() {
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<StoryPriority | "">("");
   const [criteria, setCriteria] = useState<string[]>([""]);
+  const [filter, setFilter] = useState<PriorityFilter>("all");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetchStories()
       .then((loaded) => {
-        if (!cancelled) setStories(loaded);
+        if (!cancelled) setStories(sortStories(loaded));
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(errorMessage(reason));
@@ -45,11 +64,13 @@ export function BacklogView() {
       const created = await createStory({
         title: trimmedTitle,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
+        ...(priority ? { priority } : {}),
         ...(cleanedCriteria.length > 0 ? { acceptance_criteria: cleanedCriteria } : {}),
       });
-      setStories((current) => [created, ...current]);
+      setStories((current) => sortStories([created, ...current]));
       setTitle("");
       setDescription("");
+      setPriority("");
       setCriteria([""]);
     } catch (reason) {
       setError(errorMessage(reason));
@@ -57,6 +78,8 @@ export function BacklogView() {
       setSaving(false);
     }
   }
+
+  const visibleStories = stories.filter((story) => matchesFilter(story, filter));
 
   return (
     <section aria-labelledby="backlog-heading">
@@ -77,6 +100,19 @@ export function BacklogView() {
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
+        <label htmlFor="story-priority">Prioriteetti</label>
+        <select
+          id="story-priority"
+          value={priority}
+          onChange={(event) => setPriority(event.target.value as StoryPriority | "")}
+        >
+          <option value="">{UNPRIORITIZED_LABEL}</option>
+          {STORY_PRIORITIES.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
         <CriteriaFields idPrefix="story-new" rows={criteria} onChange={setCriteria} />
         <button type="submit" disabled={saving}>
           Lisää tarina
@@ -85,19 +121,36 @@ export function BacklogView() {
 
       {error && <p role="alert">{error}</p>}
 
+      <label htmlFor="story-filter">Suodata prioriteetilla</label>
+      <select
+        id="story-filter"
+        value={filter}
+        onChange={(event) => setFilter(event.target.value as PriorityFilter)}
+      >
+        <option value="all">Kaikki</option>
+        {STORY_PRIORITIES.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+        <option value="none">{UNPRIORITIZED_LABEL}</option>
+      </select>
+
       {loading ? (
         <p>Ladataan tarinoita…</p>
       ) : stories.length === 0 ? (
         <p>Backlogissa ei ole vielä tarinoita.</p>
+      ) : visibleStories.length === 0 ? (
+        <p>Valitulla prioriteetilla ei ole tarinoita.</p>
       ) : (
         <ul aria-label="Tarinat">
-          {stories.map((story) => (
+          {visibleStories.map((story) => (
             <StoryItem
               key={story.id}
               story={story}
               onUpdated={(updated) =>
                 setStories((current) =>
-                  current.map((item) => (item.id === updated.id ? updated : item)),
+                  sortStories(current.map((item) => (item.id === updated.id ? updated : item))),
                 )
               }
               onDeleted={(id) => setStories((current) => current.filter((item) => item.id !== id))}
