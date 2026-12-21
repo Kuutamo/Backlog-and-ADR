@@ -5,6 +5,7 @@
  * Backlog-työkalun ja ADR-rekisterin REST-rajapinta.
  * OpenAPI spec version: 0.1.0
  */
+import type { StoryPriority } from "./storyPriority";
 
 /**
  * Uuden tarinan tiedot.
@@ -18,6 +19,8 @@ export interface StoryCreate {
   title: string;
   /** Vapaamuotoinen kuvaus. */
   description?: string | null;
+  /** Prioriteetti MoSCoW-asteikolla (B-04): must, should, could tai wont. null tarkoittaa, ettei tarinaa ole priorisoitu. */
+  priority?: StoryPriority | null;
   /** Hyväksymiskriteerit järjestyksessä. Tyhjät rivit ohitetaan. */
   acceptance_criteria?: string[];
 }

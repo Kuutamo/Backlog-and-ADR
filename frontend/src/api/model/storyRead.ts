@@ -5,6 +5,7 @@
  * Backlog-työkalun ja ADR-rekisterin REST-rajapinta.
  * OpenAPI spec version: 0.1.0
  */
+import type { StoryPriority } from "./storyPriority";
 import type { StoryStatus } from "./storyStatus";
 
 /**
@@ -15,6 +16,7 @@ export interface StoryRead {
   title: string;
   description: string | null;
   status: StoryStatus;
+  priority: StoryPriority | null;
   acceptance_criteria: string[];
   created_at: string;
 }

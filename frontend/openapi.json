@@ -7,42 +7,20 @@
   },
   "paths": {
     "/stories": {
-      "get": {
-        "tags": ["backlog"],
-        "summary": "List Stories",
-        "description": "Listaa tarinat uusimmasta vanhimpaan.",
-        "operationId": "list_stories_stories_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/StoryRead"
-                  },
-                  "type": "array",
-                  "title": "Response List Stories Stories Get"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": ["backlog"],
         "summary": "Create Story",
         "description": "Lisää uuden käyttäjätarinan (B-01).",
         "operationId": "create_story_stories_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/StoryCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -51,6 +29,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StoryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["backlog"],
+        "summary": "List Stories",
+        "description": "Listaa tarinat prioriteetin mukaan (Must ensin), saman prioriteetin sisällä uusin ensin.\n\nPriorisoimattomat tulevat viimeisenä (B-04).",
+        "operationId": "list_stories_stories_get",
+        "parameters": [
+          {
+            "name": "priority",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoryPriority"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja.",
+              "title": "Priority"
+            },
+            "description": "Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoryRead"
+                  },
+                  "title": "Response List Stories Stories Get"
                 }
               }
             }
@@ -699,6 +732,17 @@
             "title": "Description",
             "description": "Vapaamuotoinen kuvaus."
           },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryPriority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Prioriteetti MoSCoW-asteikolla (B-04): must, should, could tai wont. null tarkoittaa, ettei tarinaa ole priorisoitu."
+          },
           "acceptance_criteria": {
             "items": {
               "type": "string"
@@ -712,6 +756,12 @@
         "required": ["title"],
         "title": "StoryCreate",
         "description": "Uuden tarinan tiedot."
+      },
+      "StoryPriority": {
+        "type": "string",
+        "enum": ["must", "should", "could", "wont"],
+        "title": "StoryPriority",
+        "description": "Tarinan prioriteetti MoSCoW-asteikolla (B-04). Tyhjä arvo tarkoittaa \"Ei priorisoitu\"."
       },
       "StoryRead": {
         "properties": {
@@ -738,6 +788,16 @@
           "status": {
             "$ref": "#/components/schemas/StoryStatus"
           },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryPriority"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "acceptance_criteria": {
             "items": {
               "type": "string"
@@ -752,7 +812,15 @@
           }
         },
         "type": "object",
-        "required": ["id", "title", "description", "status", "acceptance_criteria", "created_at"],
+        "required": [
+          "id",
+          "title",
+          "description",
+          "status",
+          "priority",
+          "acceptance_criteria",
+          "created_at"
+        ],
         "title": "StoryRead",
         "description": "Tallennettu tarina."
       },
@@ -800,6 +868,17 @@
               }
             ],
             "description": "Uusi tila: backlog (Backlog), in_progress (Työn alla) tai done (Valmis)."
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryPriority"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Prioriteetti MoSCoW-asteikolla (B-04): must, should, could tai wont. null tarkoittaa, ettei tarinaa ole priorisoitu."
           },
           "acceptance_criteria": {
             "anyOf": [

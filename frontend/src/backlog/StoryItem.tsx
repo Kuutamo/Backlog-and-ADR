@@ -3,8 +3,11 @@ import { type FormEvent, useState } from "react";
 import {
   deleteStory,
   type Story,
+  STORY_PRIORITIES,
   STORY_STATUSES,
+  type StoryPriority,
   type StoryStatus,
+  UNPRIORITIZED_LABEL,
   updateStory,
 } from "../api/stories";
 import { cleanCriteria, CriteriaFields, toCriteriaRows } from "./CriteriaFields";
@@ -17,7 +20,7 @@ interface Props {
 
 type Mode = "view" | "edit" | "confirm-delete";
 
-/** Yksi backlogin tarina: tilan vaihto, muokkaus, poisto ja kriteerit (B-02, B-03, B-05). */
+/** Yksi backlogin tarina: tila, prioriteetti, muokkaus, poisto ja kriteerit (B-02–B-05). */
 export function StoryItem({ story, onUpdated, onDeleted }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [title, setTitle] = useState(story.title);
@@ -40,6 +43,10 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
 
   function changeStatus(status: StoryStatus) {
     void run(async () => onUpdated(await updateStory(story.id, { status })));
+  }
+
+  function changePriority(priority: StoryPriority | null) {
+    void run(async () => onUpdated(await updateStory(story.id, { priority })));
   }
 
   function cancel() {
@@ -138,6 +145,24 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
         {STORY_STATUSES.map((status) => (
           <option key={status.value} value={status.value}>
             {status.label}
+          </option>
+        ))}
+      </select>
+
+      <label htmlFor={`story-${story.id}-priority`}>Prioriteetti</label>
+      <select
+        id={`story-${story.id}-priority`}
+        aria-label={`Prioriteetti: ${story.title}`}
+        value={story.priority ?? ""}
+        disabled={busy}
+        onChange={(event) =>
+          changePriority(event.target.value ? (event.target.value as StoryPriority) : null)
+        }
+      >
+        <option value="">{UNPRIORITIZED_LABEL}</option>
+        {STORY_PRIORITIES.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
       </select>

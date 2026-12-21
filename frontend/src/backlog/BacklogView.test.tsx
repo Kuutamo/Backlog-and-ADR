@@ -10,6 +10,7 @@ function story(overrides: Partial<Story>): Story {
     title: "Tarina",
     description: null,
     status: "backlog",
+    priority: null,
     acceptance_criteria: [],
     created_at: "2026-11-22T10:00:00Z",
     ...overrides,
@@ -321,5 +322,144 @@ describe("BacklogView", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual(["Jää", "Uusi"]);
+  });
+  it("näyttää jokaisen tarinan prioriteetin (B-04)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        story({ id: "1", title: "Must", priority: "must" }),
+        story({ id: "2", title: "Wont", priority: "wont" }),
+        story({ id: "3", title: "Ilman" }),
+      ]),
+    );
+
+    render(<BacklogView />);
+
+    expect(await screen.findByLabelText("Prioriteetti: Must")).toHaveDisplayValue("Must");
+    expect(screen.getByLabelText("Prioriteetti: Wont")).toHaveDisplayValue("Won't");
+    expect(screen.getByLabelText("Prioriteetti: Ilman")).toHaveDisplayValue("Ei priorisoitu");
+  });
+
+  it("prioriteetin vaihto tallentuu ja järjestää listan heti uudelleen (B-04)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          story({ id: "1", title: "Should", priority: "should" }),
+          story({ id: "2", title: "Nousija", priority: "could" }),
+        ]),
+      )
+      .mockResolvedValueOnce(jsonResponse(story({ id: "2", title: "Nousija", priority: "must" })));
+    const user = userEvent.setup();
+    render(<BacklogView />);
+
+    await user.selectOptions(await screen.findByLabelText("Prioriteetti: Nousija"), "Must");
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories/2",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ priority: "must" }) }),
+    );
+    await screen.findByDisplayValue("Must");
+    const list = screen.getByRole("list", { name: "Tarinat" });
+    const titles = within(list)
+      .getAllByRole("strong")
+      .map((element) => element.textContent);
+    expect(titles).toEqual(["Nousija", "Should"]);
+  });
+
+  it("prioriteetin voi poistaa (B-04)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([story({ id: "1", title: "Tarina", priority: "must" })]))
+      .mockResolvedValueOnce(jsonResponse(story({ id: "1", title: "Tarina", priority: null })));
+    const user = userEvent.setup();
+    render(<BacklogView />);
+
+    await user.selectOptions(
+      await screen.findByLabelText("Prioriteetti: Tarina"),
+      "Ei priorisoitu",
+    );
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories/1",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ priority: null }) }),
+    );
+    expect(await screen.findByLabelText("Prioriteetti: Tarina")).toHaveDisplayValue(
+      "Ei priorisoitu",
+    );
+  });
+
+  it("uudelle tarinalle voi antaa prioriteetin, ja se sijoittuu oikeaan kohtaan (B-04)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          story({ id: "1", title: "Must", priority: "must" }),
+          story({ id: "2", title: "Could", priority: "could" }),
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(story({ id: "3", title: "Should", priority: "should" }), 201),
+      );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Could", { selector: "strong" });
+    const form = screen.getByRole("form", { name: "Uusi tarina" });
+
+    await user.type(within(form).getByLabelText("Otsikko"), "Should");
+    await user.selectOptions(within(form).getByLabelText("Prioriteetti"), "Should");
+    await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ title: "Should", priority: "should" }),
+      }),
+    );
+    await screen.findByLabelText("Prioriteetti: Should");
+    const list = screen.getByRole("list", { name: "Tarinat" });
+    const titles = within(list)
+      .getAllByRole("strong")
+      .map((element) => element.textContent);
+    expect(titles).toEqual(["Must", "Should", "Could"]);
+    expect(within(form).getByLabelText("Prioriteetti")).toHaveDisplayValue("Ei priorisoitu");
+  });
+
+  it("listan voi suodattaa prioriteetilla (B-04)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        story({ id: "1", title: "Must", priority: "must" }),
+        story({ id: "2", title: "Should", priority: "should" }),
+        story({ id: "3", title: "Ilman" }),
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Ilman");
+
+    await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Should");
+
+    expect(screen.getByText("Should", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.queryByText("Must", { selector: "strong" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Ilman")).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Ei priorisoitu");
+    expect(screen.getByText("Ilman")).toBeInTheDocument();
+    expect(screen.queryByText("Should", { selector: "strong" })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Kaikki");
+    expect(
+      within(screen.getByRole("list", { name: "Tarinat" })).getAllByRole("strong"),
+    ).toHaveLength(3);
+  });
+
+  it("kertoo, jos suodatukseen ei osu tarinoita (B-04)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([story({ id: "1", title: "Must", priority: "must" })]),
+    );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Must", { selector: "strong" });
+
+    await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Could");
+
+    expect(screen.getByText("Valitulla prioriteetilla ei ole tarinoita.")).toBeInTheDocument();
   });
 });
