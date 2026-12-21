@@ -28,3 +28,8 @@ variable "deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "deployer_service_account" {
+  description = "Julkaisun palvelutilin sähköpostiosoite (GCP_DEPLOYER_SA). Allekirjoittaa savutestin tunnuksen."
+  type        = string
+}

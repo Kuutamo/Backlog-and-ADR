@@ -37,6 +37,7 @@ jobs:
       TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
       TF_VAR_region: ${{ vars.GCP_REGION }}
       TF_VAR_image_tag: ${{ github.sha }}
+      TF_VAR_deployer_service_account: ${{ vars.GCP_DEPLOYER_SA }}
     steps:
       - uses: actions/checkout@v7
 
@@ -123,12 +124,26 @@ jobs:
             --image="$REGISTRY/api:$IMAGE_TAG"
           gcloud run jobs execute migrate --region="$REGION" --project="$PROJECT_ID" --wait
 
+      # Savutestin epäonnistuessa liikenne palautetaan revisiolle, joka palvelee nyt (D-11).
+      # Uusin valmis revisio ei kelpaa: edellisen palautuksen jälkeen se on rikkinäinen versio.
+      - name: Ota talteen nykyinen versio palautusta varten
+        run: |
+          previous=$(gcloud run services describe backlog-test --region="$REGION" \
+            --project="$PROJECT_ID" --format=json \
+            | jq -r '[.status.traffic[]? | select(.percent > 0)] | max_by(.percent) | .revisionName // empty')
+          echo "Nykyinen versio: ${previous:-ei aiempaa}"
+          echo "PREVIOUS_REVISION=$previous" >> "$GITHUB_ENV"
+
       # Uusi revisio ottaa liikenteen vastaan vasta, kun backendin /health vastaa (startup probe).
+      # Liikenne ohjataan uusimmalle revisiolle myös silloin, kun edellinen palautus on kiinnittänyt
+      # sen vanhaan revisioon.
       - name: Julkaise uusi versio
         run: |
           gcloud run services update backlog-test --region="$REGION" --project="$PROJECT_ID" \
             --container=api --image="$REGISTRY/api:$IMAGE_TAG" \
             --container=web --image="$REGISTRY/web:$IMAGE_TAG"
+          gcloud run services update-traffic backlog-test --region="$REGION" \
+            --project="$PROJECT_ID" --to-latest
 
       - name: Osoite
         id: url
@@ -140,4 +155,56 @@ jobs:
             echo "### Julkaistu: \`${IMAGE_TAG:0:7}\`"
             echo
             echo "Testiympäristö: $url (kirjautuminen Google-tilillä)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Savutesti kutsuu julkaistua osoitetta IAP:n läpi savutestin palvelutilin itse
+      # allekirjoittamalla JWT:llä, jonka yleisö on palvelun osoite (ADR-013).
+      - name: Savutesti IAP:n läpi
+        id: smoke
+        env:
+          URL: ${{ steps.url.outputs.url }}
+        run: |
+          smoke_sa=$(tofu -chdir=infra output -raw smoke_service_account)
+          now=$(date +%s)
+          jq -n --arg sa "$smoke_sa" --arg aud "$URL/*" --argjson iat "$now" \
+            '{iss: $sa, sub: $sa, aud: $aud, iat: $iat, exp: ($iat + 1800)}' \
+            > "$RUNNER_TEMP/smoke-claims.json"
+          # Uuden allekirjoitusoikeuden voimaantulo voi kestää useita minuutteja (IAM), joten
+          # allekirjoitusta yritetään uudelleen enintään 10 minuuttia.
+          for attempt in $(seq 1 40); do
+            if gcloud iam service-accounts sign-jwt "$RUNNER_TEMP/smoke-claims.json" \
+              "$RUNNER_TEMP/smoke.jwt" --iam-account="$smoke_sa" --project="$PROJECT_ID"; then
+              break
+            fi
+            if ((attempt == 40)); then
+              echo "::error::Savutestin tunnuksen allekirjoitus epäonnistui 10 minuutin ajan."
+              exit 1
+            fi
+            echo "Allekirjoitusoikeus ei ole vielä voimassa, uusi yritys 15 sekunnin päästä."
+            sleep 15
+          done
+          SMOKE_TOKEN=$(cat "$RUNNER_TEMP/smoke.jwt")
+          rm "$RUNNER_TEMP/smoke.jwt"
+          echo "::add-mask::$SMOKE_TOKEN"
+          export SMOKE_TOKEN
+          python3 scripts/src/tools/deployed_smoke.py --url "$URL" --commit "$IMAGE_TAG"
+          echo "Savutesti läpi: tarina ja ADR tallentuvat IAP:n läpi." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Palauta edellinen versio, jos savutesti epäonnistui
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          if [[ -z "$PREVIOUS_REVISION" ]]; then
+            echo "::error::Savutesti epäonnistui, eikä aiempaa versiota ole palautettavaksi."
+            exit 1
+          fi
+          gcloud run services update-traffic backlog-test --region="$REGION" \
+            --project="$PROJECT_ID" --to-revisions="$PREVIOUS_REVISION=100"
+          echo "::error::Savutesti epäonnistui. Liikenne palautettiin versiolle $PREVIOUS_REVISION."
+          {
+            echo "### Savutesti epäonnistui: liikenne palautettu"
+            echo
+            echo "Versio \`${IMAGE_TAG:0:7}\` ei läpäissyt savutestiä. Liikenne ohjattiin"
+            echo "edelliselle revisiolle \`$PREVIOUS_REVISION\`. Syy näkyy vaiheen"
+            echo "*Savutesti IAP:n läpi* lokissa. Seuraava onnistunut julkaisu ohjaa liikenteen"
+            echo "taas uusimmalle versiolle."
           } >> "$GITHUB_STEP_SUMMARY"

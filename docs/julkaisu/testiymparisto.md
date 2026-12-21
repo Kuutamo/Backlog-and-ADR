@@ -1,4 +1,4 @@
-# Testiympäristö: julkaisu, käyttäjät ja ylläpito (D-03–D-06, ADR-012)
+# Testiympäristö: julkaisu, käyttäjät ja ylläpito (D-03–D-06, D-11, ADR-012, ADR-013)
 
 Testiympäristö on Google Cloudissa: Cloud Run -palvelu `backlog-test`, Cloud SQL -tietokanta `backlog` ja kirjautuminen IAP:llä. Infra on määritelty kansiossa [`infra/`](../../infra/) OpenTofulla. Projektin perustaminen: [gcp-alustus.md](gcp-alustus.md).
 
@@ -13,7 +13,19 @@ Testiympäristö on Google Cloudissa: Cloud Run -palvelu `backlog-test`, Cloud S
    4. buildaa kuvat ja työntää ne Artifact Registryyn commitin SHA:lla,
    5. ajaa migraatiot Cloud Run Jobilla `migrate`,
    6. julkaisee uuden revision. Revisio ottaa liikenteen vastaan vasta, kun backendin `/health` vastaa eli tietokantayhteys toimii.
-4. Osoite näkyy työnkulun yhteenvedossa ja ympäristön `test` sivulla.
+   7. ajaa savutestin julkaistua osoitetta vastaan IAP:n läpi (ks. alla). Jos savutesti epäonnistuu, liikenne palautetaan automaattisesti edelliselle revisiolle ja julkaisu kaatuu.
+4. Osoite ja savutestin tulos näkyvät työnkulun yhteenvedossa ja ympäristön `test` sivulla.
+
+### Savutesti (D-11, ADR-013)
+
+Savutesti ([`scripts/src/tools/deployed_smoke.py`](../../scripts/src/tools/deployed_smoke.py)) kutsuu palvelua palvelutilin `backlog-smoke` nimissä. Tunnus on palvelutilin allekirjoittama JWT, joten avaimia ei tarvita. Testi tarkistaa, että etusivu ja `/api/health` vastaavat, ja tallentaa ja lukee tarinan ja ADR:n frontendin kautta.
+
+- Tarina `[Savutesti] <commit>` poistetaan heti, myös epäonnistuneen testin jälkeen.
+- ADR:iä ei voi poistaa, joten testi muokkaa aina samaa ehdotettua ADR:ää **[Savutesti] Julkaisun tarkistus**. Älä hyväksy tai muokkaa sitä. Jos se on hyväksytty, testi luo uuden.
+
+Ensimmäisellä julkaisulla tämän muutoksen jälkeen savutesti voi odottaa useita minuutteja, koska uusien IAM-oikeuksien voimaantulo kestää. Työnkulku yrittää tunnuksen allekirjoitusta enintään 10 minuuttia ja savutesti IAP:n läpi pääsyä enintään 7 minuuttia.
+
+Jos savutesti epäonnistuu, yhteenvedossa lukee *Savutesti epäonnistui: liikenne palautettu*, ja virheen syy näkyy vaiheen **Savutesti IAP:n läpi** lokissa. Korjaa vika ja julkaise uudelleen: onnistunut julkaisu ohjaa liikenteen taas uusimmalle versiolle.
 
 Ensimmäinen julkaisu kestää noin 15–20 minuuttia, koska Cloud SQL -instanssin luonti on hidas. Myöhemmät julkaisut kestävät muutaman minuutin.
 
@@ -78,7 +90,14 @@ gcloud run services update-traffic backlog-test --region=europe-north1 --project
   --to-revisions=<edellisen-revision-nimi>=100
 ```
 
-Seuraava julkaisu palauttaa liikenteen uusimmalle revisiolle. Migraatioita ei peruta automaattisesti.
+Julkaisutyönkulku tekee saman automaattisesti, jos savutesti epäonnistuu. Seuraava julkaisu ohjaa liikenteen uusimmalle revisiolle (`update-traffic --to-latest`). Käsin samaan pääsee komennolla:
+
+```bash
+gcloud run services update-traffic backlog-test --region=europe-north1 --project=<projektin-tunniste> \
+  --to-latest
+```
+
+Migraatioita ei peruta, joten edellisen version on toimittava uuden skeeman kanssa.
 
 ## Kustannusten säästö
 
