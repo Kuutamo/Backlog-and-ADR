@@ -23,7 +23,7 @@ Savutesti ([`scripts/src/tools/deployed_smoke.py`](../../scripts/src/tools/deplo
 - Tarina `[Savutesti] <commit>` poistetaan heti, myös epäonnistuneen testin jälkeen.
 - ADR:iä ei voi poistaa, joten testi muokkaa aina samaa ehdotettua ADR:ää **[Savutesti] Julkaisun tarkistus**. Älä hyväksy tai muokkaa sitä. Jos se on hyväksytty, testi luo uuden.
 
-Ensimmäisellä julkaisulla tämän muutoksen jälkeen savutesti voi odottaa muutaman minuutin, koska uuden palvelutilin IAP-oikeuden voimaantulo kestää. Testi odottaa enintään 7 minuuttia.
+Ensimmäisellä julkaisulla tämän muutoksen jälkeen savutesti voi odottaa useita minuutteja, koska uusien IAM-oikeuksien voimaantulo kestää. Työnkulku yrittää tunnuksen allekirjoitusta enintään 10 minuuttia ja savutesti IAP:n läpi pääsyä enintään 7 minuuttia.
 
 Jos savutesti epäonnistuu, yhteenvedossa lukee *Savutesti epäonnistui: liikenne palautettu*, ja virheen syy näkyy vaiheen **Savutesti IAP:n läpi** lokissa. Korjaa vika ja julkaise uudelleen: onnistunut julkaisu ohjaa liikenteen taas uusimmalle versiolle.
 
