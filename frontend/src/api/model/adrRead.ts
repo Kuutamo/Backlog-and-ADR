@@ -18,6 +18,7 @@ export interface AdrRead {
   decision: string;
   alternatives: string | null;
   consequences: string | null;
+  tags: string[];
   status: AdrStatus;
   status_changed_at: string;
   /** Tämän ADR:n korvaavan ADR:n numero. */
