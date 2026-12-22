@@ -1,15 +1,35 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import { type Adr, createAdr, fetchAdrs, type NewAdr } from "../api/adrs";
+import { type Adr, type AdrFilters, createAdr, fetchAdrs, type NewAdr } from "../api/adrs";
 import { AdrItem } from "./AdrItem";
-import { ADR_FIELDS, type AdrFormValues, EMPTY_ADR_FORM, missingRequiredFields } from "./fields";
+import { AdrSearch } from "./AdrSearch";
+import {
+  ADR_FIELDS,
+  type AdrFormValues,
+  EMPTY_ADR_FORM,
+  missingRequiredFields,
+  parseTags,
+  TAGS_LABEL,
+} from "./fields";
+
+interface SearchResult {
+  numbers: Set<number>;
+  /** Haettiinko tekstillä: silloin osuma voi olla sisällössä, joten se näytetään. */
+  byText: boolean;
+}
 
 export function AdrView() {
   const [adrs, setAdrs] = useState<Adr[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [values, setValues] = useState<AdrFormValues>(EMPTY_ADR_FORM);
+  const [tagText, setTagText] = useState("");
   const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<SearchResult | null>(null);
+  // Tunnistaa viimeisimmän haun, jotta myöhässä tuleva vastaus ei korvaa uudempaa.
+  const latestSearch = useRef(0);
+  // Vaihtuva avain palauttaa hakulomakkeen alkutilaan.
+  const [searchFormKey, setSearchFormKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,6 +48,27 @@ export function AdrView() {
     };
   }, []);
 
+  async function handleSearch(filters: AdrFilters) {
+    const search = ++latestSearch.current;
+    setError(null);
+    try {
+      const matches = await fetchAdrs(filters);
+      if (search !== latestSearch.current) return;
+      setResult({
+        numbers: new Set(matches.map((adr) => adr.number)),
+        byText: filters.text.trim() !== "",
+      });
+    } catch (reason) {
+      if (search === latestSearch.current) setError(errorMessage(reason));
+    }
+  }
+
+  function clearSearch() {
+    latestSearch.current++;
+    setResult(null);
+    setSearchFormKey((key) => key + 1);
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const missing = missingRequiredFields(values);
@@ -38,15 +79,23 @@ export function AdrView() {
     setSaving(true);
     setError(null);
     try {
-      const created = await createAdr(toNewAdr(values));
+      const created = await createAdr(toNewAdr(values, parseTags(tagText)));
       setAdrs((current) => [...current, created]);
       setValues(EMPTY_ADR_FORM);
+      setTagText("");
+      // Uusi päätös ei saa jäädä vanhan haun piiloon.
+      if (result) clearSearch();
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
       setSaving(false);
     }
   }
+
+  const visible = result ? adrs.filter((adr) => result.numbers.has(adr.number)) : adrs;
+  const allTags = [...new Set(adrs.flatMap((adr) => adr.tags))].sort((a, b) =>
+    a.localeCompare(b, "fi"),
+  );
 
   return (
     <section aria-labelledby="adr-heading">
@@ -74,12 +123,31 @@ export function AdrView() {
             )}
           </div>
         ))}
+        <div>
+          <label htmlFor="adr-tags">{TAGS_LABEL}</label>
+          <input
+            id="adr-tags"
+            value={tagText}
+            onChange={(event) => setTagText(event.target.value)}
+          />
+        </div>
         <button type="submit" disabled={saving}>
           Lisää päätös
         </button>
       </form>
 
+      {adrs.length > 0 && (
+        <AdrSearch
+          key={searchFormKey}
+          tags={allTags}
+          onSearch={(filters) => void handleSearch(filters)}
+          onClear={clearSearch}
+        />
+      )}
+
       {error && <p role="alert">{error}</p>}
+
+      <p role="status">{result && searchSummary(visible.length)}</p>
 
       {loading ? (
         <p>Ladataan päätöksiä…</p>
@@ -87,11 +155,15 @@ export function AdrView() {
         <p>Päätöksiä ei ole vielä kirjattu.</p>
       ) : (
         <ul aria-label="Päätökset">
-          {adrs.map((adr) => (
+          {visible.map((adr) => (
             <AdrItem
               key={adr.id}
               adr={adr}
               allAdrs={adrs}
+              contentOpen={result?.byText ?? false}
+              onNavigate={(number) => {
+                if (result && !result.numbers.has(number)) clearSearch();
+              }}
               onUpdated={(updated) => setAdrs((current) => withUpdatedAdr(current, updated))}
             />
           ))}
@@ -99,6 +171,10 @@ export function AdrView() {
       )}
     </section>
   );
+}
+
+function searchSummary(count: number): string {
+  return count === 0 ? "Haku ei löytänyt päätöksiä." : `Osumia: ${count}`;
 }
 
 /** Vie muutoksen listaan. Korvaaminen näkyy heti myös korvaavassa ADR:ssä (A-03). */
@@ -113,7 +189,7 @@ function withUpdatedAdr(adrs: Adr[], updated: Adr): Adr[] {
   });
 }
 
-function toNewAdr(values: AdrFormValues): NewAdr {
+function toNewAdr(values: AdrFormValues, tags: string[]): NewAdr {
   const adr: NewAdr = {
     title: values.title.trim(),
     context: values.context.trim(),
@@ -123,6 +199,7 @@ function toNewAdr(values: AdrFormValues): NewAdr {
   const consequences = values.consequences.trim();
   if (alternatives) adr.alternatives = alternatives;
   if (consequences) adr.consequences = consequences;
+  if (tags.length > 0) adr.tags = tags;
   return adr;
 }
 

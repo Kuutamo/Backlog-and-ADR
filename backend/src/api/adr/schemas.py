@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Annotated, Self
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -14,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-from api.adr.models import TITLE_MAX_LENGTH, AdrStatus
+from api.adr.models import TAG_MAX_LENGTH, TAGS_MAX_COUNT, TITLE_MAX_LENGTH, AdrStatus
 
 Title = Annotated[
     str,
@@ -27,6 +28,26 @@ RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 def format_identifier(number: int) -> str:
     """Muodostaa näyttömuodon, esim. 1 -> ``ADR-001``."""
     return f"ADR-{number:03d}"
+
+
+def normalize_tags(tags: list[str]) -> list[str]:
+    """Pienet kirjaimet, ei tyhjiä eikä toistoja, aakkosjärjestys (ADR-015)."""
+    normalized = sorted({tag.strip().lower() for tag in tags} - {""})
+    if len(normalized) > TAGS_MAX_COUNT:
+        raise ValueError(f"Tageja voi olla enintään {TAGS_MAX_COUNT}")
+    for tag in normalized:
+        if len(tag) > TAG_MAX_LENGTH:
+            raise ValueError(f"Tagin enimmäispituus on {TAG_MAX_LENGTH} merkkiä")
+        if "," in tag:
+            raise ValueError("Tagissa ei voi olla pilkkua")
+    return normalized
+
+
+Tags = Annotated[
+    list[str],
+    AfterValidator(normalize_tags),
+    Field(description="Tagit. Tallennetaan pienillä kirjaimilla ja ilman toistoja."),
+]
 
 
 def blank_to_none(value: str | None) -> str | None:
@@ -43,6 +64,7 @@ class AdrCreate(BaseModel):
     decision: RequiredText = Field(description="Mitä päätettiin. Pakollinen.")
     alternatives: str | None = Field(default=None, description="Harkitut vaihtoehdot.")
     consequences: str | None = Field(default=None, description="Päätöksen seuraukset.")
+    tags: Tags = []
 
     @field_validator("alternatives", "consequences")
     @classmethod
@@ -79,6 +101,12 @@ class AdrUpdate(BaseModel):
         return blank_to_none(value)
 
 
+class AdrTagsChange(BaseModel):
+    """Tagien vaihto (A-04). Korvaa kaikki tagit, sallittu kaikissa tiloissa."""
+
+    tags: Tags
+
+
 class AdrStatusChange(BaseModel):
     """Tilan vaihto (A-02)."""
 
@@ -112,6 +140,7 @@ class AdrRead(BaseModel):
     decision: str
     alternatives: str | None
     consequences: str | None
+    tags: list[str]
     status: AdrStatus
     status_changed_at: datetime
     superseded_by: int | None = Field(description="Tämän ADR:n korvaavan ADR:n numero.")

@@ -193,42 +193,20 @@
       }
     },
     "/adrs": {
-      "get": {
-        "tags": ["adr"],
-        "summary": "List Adrs",
-        "description": "Listaa ADR:t numerojärjestyksessä.",
-        "operationId": "list_adrs_adrs_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AdrRead"
-                  },
-                  "type": "array",
-                  "title": "Response List Adrs Adrs Get"
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "tags": ["adr"],
         "summary": "Create Adr",
         "description": "Luo ADR:n vakiopohjalla ja antaa sille seuraavan numeron (A-01).",
         "operationId": "create_adr_adrs_post",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AdrCreate"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -237,6 +215,96 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": ["adr"],
+        "summary": "List Adrs",
+        "description": "Listaa ADR:t numerojärjestyksessä. Hakuehdot yhdistetään (A-04).",
+        "operationId": "list_adrs_adrs_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Hakusanat. Jokaisen on löydyttävä otsikosta tai sisällöstä.",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Hakusanat. Jokaisen on löydyttävä otsikosta tai sisällöstä."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdrStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Näytä vain nämä tilat. Parametrin voi antaa useita kertoja.",
+              "title": "Status"
+            },
+            "description": "Näytä vain nämä tilat. Parametrin voi antaa useita kertoja."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Tagit. Tallennetaan pienillä kirjaimilla ja ilman toistoja."
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Näytä vain ADR:t, joilla on kaikki nämä tagit.",
+              "title": "Tag"
+            },
+            "description": "Näytä vain ADR:t, joilla on kaikki nämä tagit."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdrRead"
+                  },
+                  "title": "Response List Adrs Adrs Get"
                 }
               }
             }
@@ -339,6 +407,60 @@
           },
           "409": {
             "description": "Ei sallittu ADR:n nykyisessä tilassa"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/adrs/{number}/tags": {
+      "put": {
+        "tags": ["adr"],
+        "summary": "Change Tags",
+        "description": "Vaihtaa ADR:n tagit. Sallittu kaikissa tiloissa (A-04, ADR-015).",
+        "operationId": "change_tags_adrs__number__tags_put",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdrTagsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdrRead"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -480,6 +602,15 @@
             ],
             "title": "Consequences",
             "description": "Päätöksen seuraukset."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tagit. Tallennetaan pienillä kirjaimilla ja ilman toistoja.",
+            "default": []
           }
         },
         "type": "object",
@@ -532,6 +663,13 @@
             ],
             "title": "Consequences"
           },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
           "status": {
             "$ref": "#/components/schemas/AdrStatus"
           },
@@ -581,6 +719,7 @@
           "decision",
           "alternatives",
           "consequences",
+          "tags",
           "status",
           "status_changed_at",
           "superseded_by",
@@ -620,6 +759,22 @@
         "required": ["status"],
         "title": "AdrStatusChange",
         "description": "Tilan vaihto (A-02)."
+      },
+      "AdrTagsChange": {
+        "properties": {
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tagit. Tallennetaan pienillä kirjaimilla ja ilman toistoja."
+          }
+        },
+        "type": "object",
+        "required": ["tags"],
+        "title": "AdrTagsChange",
+        "description": "Tagien vaihto (A-04). Korvaa kaikki tagit, sallittu kaikissa tiloissa."
       },
       "AdrUpdate": {
         "properties": {
