@@ -79,6 +79,8 @@ g storage buckets add-iam-policy-binding "$STATE_BUCKET" \
   --member="serviceAccount:${SA_EMAIL}" \
   --role=roles/storage.objectAdmin >/dev/null
 
+# Tunnuksen saa vain päähaarasta ajettu työnkulku, joka käyttää ympäristöä test. Pelkkä repon
+# tunniste päästäisi läpi minkä tahansa haaran työnkulun ilman PR:ää ja CI:tä.
 echo "==> Workload Identity Federation GitHub Actionsille"
 if ! exists iam workload-identity-pools describe "$POOL" --location=global; then
   g iam workload-identity-pools create "$POOL" \
@@ -93,7 +95,7 @@ if ! exists iam workload-identity-pools providers describe "$PROVIDER" \
     --display-name="GitHub Actions" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
     --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment" \
-    --attribute-condition="assertion.repository_id == '${GITHUB_REPOSITORY_ID}'"
+    --attribute-condition="assertion.repository_id == '${GITHUB_REPOSITORY_ID}' && assertion.ref == 'refs/heads/main' && assertion.environment == 'test'"
 fi
 POOL_ID="projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL}"
 g iam service-accounts add-iam-policy-binding "$SA_EMAIL" \

@@ -20,7 +20,7 @@ Ylläpitäjä tarvitsee työssään Google Cloud -kokemusta, eikä hänellä ole
 5. **Migraatiot Cloud Run Jobina** backendin kuvalla ennen uuden revision käyttöönottoa (ADR-011).
 6. **Artifact Registry** säilyttää kuvat commitin SHA:lla tunnistettuina.
 7. **Infrastruktuuri koodina OpenTofulla** kansiossa `infra/`. Tila on versioidussa GCS-bucketissa, ei repossa (D-03).
-8. **GitHub Actions kirjautuu Workload Identity Federationilla.** Luottamus rajataan tämän repon numeeriseen tunnisteeseen (`assertion.repository_id`), ja julkaisu käyttää palvelutiliä `deployer`. Pitkäikäisiä avaimia ei luoda (D-05).
+8. **GitHub Actions kirjautuu Workload Identity Federationilla.** Luottamus rajataan tämän repon numeeriseen tunnisteeseen (`assertion.repository_id`), päähaaraan (`assertion.ref`) ja ympäristöön `test` (`assertion.environment`), ja julkaisu käyttää palvelutiliä `deployer`. Pitkäikäisiä avaimia ei luoda (D-05).
 9. **Julkaisu käynnistetään aluksi käsin** GitHub Actionsin julkaisupainikkeesta päähaarasta. Automaattinen julkaisu mergestä otetaan käyttöön, kun prosessi on tuttu. *(Otettu käyttöön 2026-12-21, [ADR-014](0014-automaattinen-julkaisu.md).)*
 
 Kertaluonteinen alustus (rajapinnat, tilabucket, Workload Identity ja palvelutili) tehdään skriptillä `infra/bootstrap.sh`, koska OpenTofu tarvitsee nämä ennen kuin se voi itse hallita ympäristöä. Ohje: [docs/julkaisu/gcp-alustus.md](../julkaisu/gcp-alustus.md).
