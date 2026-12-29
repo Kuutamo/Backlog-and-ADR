@@ -17,6 +17,8 @@ function adr(overrides: Partial<Adr>): Adr {
     status: "proposed",
     status_changed_at: "2026-11-22T10:00:00Z",
     superseded_by: null,
+    supersedes: [],
+    tags: [],
     created_at: "2026-11-22T10:00:00Z",
     ...overrides,
   };
@@ -210,6 +212,58 @@ describe("AdrView", () => {
     expect(await screen.findByText(/korvaava: ADR-003/)).toBeInTheDocument();
   });
 
+  it("linkittää korvatun ja korvaavan ADR:n toisiinsa (A-03)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        adr({ status: "superseded", superseded_by: 3 }),
+        adr({
+          id: "2",
+          number: 2,
+          identifier: "ADR-002",
+          status: "superseded",
+          superseded_by: 3,
+        }),
+        adr({
+          id: "3",
+          number: 3,
+          identifier: "ADR-003",
+          status: "accepted",
+          supersedes: [1, 2],
+        }),
+      ]),
+    );
+
+    render(<AdrView />);
+
+    const items = await screen.findAllByRole("listitem");
+    const [first, , replacement] = items as [HTMLElement, HTMLElement, HTMLElement];
+    const toReplacement = within(first).getByRole("link", { name: "korvaava: ADR-003" });
+    expect(toReplacement).toHaveAttribute("href", `#${replacement.id}`);
+    const toFirst = within(replacement).getByRole("link", { name: "korvaa: ADR-001" });
+    expect(toFirst).toHaveAttribute("href", `#${first.id}`);
+    expect(within(replacement).getByRole("link", { name: "korvaa: ADR-002" })).toBeInTheDocument();
+  });
+
+  it("näyttää linkin molemmissa heti korvaamisen jälkeen (A-03)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          adr({ status: "accepted" }),
+          adr({ id: "2", number: 2, identifier: "ADR-002", status: "accepted" }),
+        ]),
+      )
+      .mockResolvedValueOnce(jsonResponse(adr({ status: "superseded", superseded_by: 2 })));
+    const user = userEvent.setup();
+    render(<AdrView />);
+
+    await user.click(await screen.findByRole("button", { name: "Korvaa ADR-001" }));
+    await user.selectOptions(screen.getByLabelText("Korvaava päätös"), "2");
+    await user.click(screen.getByRole("button", { name: "Merkitse korvatuksi" }));
+
+    expect(await screen.findByRole("link", { name: "korvaava: ADR-002" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "korvaa: ADR-001" })).toBeInTheDocument();
+  });
+
   it("muokkaa ehdotettua ADR:ää", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse([adr({ title: "Pino", alternatives: "Java" })]))
@@ -277,5 +331,158 @@ describe("AdrView", () => {
     await user.click(await screen.findByRole("button", { name: "Hyväksy ADR-001" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Tilaa ei voi vaihtaa");
+  });
+
+  describe("haku (A-04)", () => {
+    const kanta = adr({ title: "Tietokanta", decision: "PostgreSQL", tags: ["backend", "data"] });
+    const ulkoasu = adr({
+      id: "2",
+      number: 2,
+      identifier: "ADR-002",
+      title: "Ulkoasu",
+      status: "accepted",
+      supersedes: [1],
+      tags: ["frontend"],
+    });
+
+    it("hakee tekstillä, tilalla ja tageilla ja näyttää osumat", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
+        .mockResolvedValueOnce(jsonResponse([kanta]));
+      const user = userEvent.setup();
+      render(<AdrView />);
+      const form = await screen.findByRole("search");
+
+      await user.type(within(form).getByLabelText("Hakuteksti"), "postgresql & muut");
+      await user.selectOptions(within(form).getByLabelText("Tila"), "Ehdotetut");
+      await user.click(within(form).getByRole("checkbox", { name: "backend" }));
+      await user.click(within(form).getByRole("checkbox", { name: "data" }));
+      await user.click(within(form).getByRole("button", { name: "Hae" }));
+
+      expect(await screen.findByText("Osumia: 1")).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "/api/adrs?q=postgresql+%26+muut&status=proposed&tag=backend&tag=data",
+      );
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+      expect(screen.queryByText("Ulkoasu")).not.toBeInTheDocument();
+    });
+
+    it("kertoo, kun osumia ei ole, ja palauttaa kaikki tyhjennyksellä", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
+        .mockResolvedValueOnce(jsonResponse([]));
+      const user = userEvent.setup();
+      render(<AdrView />);
+
+      await user.type(await screen.findByLabelText("Hakuteksti"), "puuttuu");
+      await user.click(screen.getByRole("button", { name: "Hae" }));
+      expect(await screen.findByText("Haku ei löytänyt päätöksiä.")).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Tyhjennä haku" }));
+      expect(screen.getAllByRole("listitem")).toHaveLength(2);
+      expect(screen.getByLabelText("Hakuteksti")).toHaveValue("");
+    });
+
+    it("näyttää virheen, jos haku epäonnistuu", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([kanta]))
+        .mockResolvedValueOnce(jsonResponse({}, 500));
+      const user = userEvent.setup();
+      render(<AdrView />);
+
+      await user.type(await screen.findByLabelText("Hakuteksti"), "x");
+      await user.click(screen.getByRole("button", { name: "Hae" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Päätösten haku epäonnistui");
+      expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    });
+
+    it("korvauslinkki näyttää myös haun piilottaman päätöksen", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
+        .mockResolvedValueOnce(jsonResponse([ulkoasu]));
+      const user = userEvent.setup();
+      render(<AdrView />);
+      await user.type(await screen.findByLabelText("Hakuteksti"), "ulkoasu");
+      await user.click(screen.getByRole("button", { name: "Hae" }));
+      await screen.findByText("Osumia: 1");
+
+      await user.click(screen.getByRole("link", { name: "korvaa: ADR-001" }));
+
+      expect(screen.getByText("Tietokanta")).toBeInTheDocument();
+    });
+
+    it("näyttää päätöksen sisällön avattuna, kun haetaan tekstillä", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([kanta]))
+        .mockResolvedValueOnce(jsonResponse([kanta]));
+      const user = userEvent.setup();
+      render(<AdrView />);
+      expect(await screen.findByText("PostgreSQL")).not.toBeVisible();
+
+      await user.type(screen.getByLabelText("Hakuteksti"), "postgresql");
+      await user.click(screen.getByRole("button", { name: "Hae" }));
+
+      await screen.findByText("Osumia: 1");
+      expect(screen.getByText("PostgreSQL")).toBeVisible();
+    });
+  });
+
+  describe("tagit (A-04)", () => {
+    it("tallentaa uuden ADR:n tagit pilkulla erotettuina", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([]))
+        .mockResolvedValueOnce(jsonResponse(adr({ tags: ["backend", "data"] }), 201));
+      const user = userEvent.setup();
+      render(<AdrView />);
+      await screen.findByText("Päätöksiä ei ole vielä kirjattu.");
+
+      await user.type(screen.getByLabelText("Otsikko"), "O");
+      await user.type(screen.getByLabelText("Konteksti"), "K");
+      await user.type(screen.getByLabelText("Päätös"), "P");
+      await user.type(screen.getByLabelText("Tagit (pilkulla erotettuna)"), "data, backend, ");
+      await user.click(screen.getByRole("button", { name: "Lisää päätös" }));
+
+      expect(await screen.findByText("Tagit: backend, data")).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "/api/adrs",
+        expect.objectContaining({
+          body: JSON.stringify({
+            title: "O",
+            context: "K",
+            decision: "P",
+            tags: ["data", "backend"],
+          }),
+        }),
+      );
+      expect(screen.getByLabelText("Tagit (pilkulla erotettuna)")).toHaveValue("");
+    });
+
+    it("muokkaa myös hyväksytyn ADR:n tageja", async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse([adr({ status: "accepted", tags: ["data"] })]))
+        .mockResolvedValueOnce(
+          jsonResponse(adr({ status: "accepted", tags: ["data", "tietoturva"] })),
+        );
+      const user = userEvent.setup();
+      render(<AdrView />);
+
+      await user.click(await screen.findByText("Sisältö"));
+      await user.click(await screen.findByRole("button", { name: "Muokkaa tageja ADR-001" }));
+      const form = screen.getByRole("form", { name: "Muokkaa tageja ADR-001" });
+      const input = within(form).getByLabelText("Tagit (pilkulla erotettuna)");
+      expect(input).toHaveValue("data");
+      await user.type(input, ", tietoturva");
+      await user.click(within(form).getByRole("button", { name: "Tallenna" }));
+
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        "/api/adrs/1/tags",
+        expect.objectContaining({
+          method: "PUT",
+          body: JSON.stringify({ tags: ["data", "tietoturva"] }),
+        }),
+      );
+      expect(await screen.findByText("Tagit: data, tietoturva")).toBeInTheDocument();
+    });
   });
 });

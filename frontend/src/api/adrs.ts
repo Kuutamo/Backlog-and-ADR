@@ -26,8 +26,20 @@ export const ADR_STATUS_LABELS: Record<AdrStatus, string> = {
 
 const BASE_URL = "/api/adrs";
 
-export async function fetchAdrs(): Promise<Adr[]> {
-  const response = await fetch(BASE_URL);
+/** Hakuehdot (A-04). Tyhjä arvo ei rajaa. */
+export interface AdrFilters {
+  text: string;
+  status: AdrStatus | "";
+  tags: string[];
+}
+
+export async function fetchAdrs(filters?: AdrFilters): Promise<Adr[]> {
+  const params = new URLSearchParams();
+  if (filters?.text.trim()) params.set("q", filters.text.trim());
+  if (filters?.status) params.set("status", filters.status);
+  for (const tag of filters?.tags ?? []) params.append("tag", tag);
+  const query = params.toString();
+  const response = await fetch(query ? `${BASE_URL}?${query}` : BASE_URL);
   if (!response.ok) {
     throw new Error(`Päätösten haku epäonnistui (${response.status})`);
   }
@@ -54,6 +66,14 @@ export async function changeAdrStatus(number: number, change: AdrStatusChange): 
   const response = await sendJson(`${BASE_URL}/${number}/status`, "PUT", change);
   if (!response.ok) {
     throw await responseError(response, "Tilan vaihto epäonnistui");
+  }
+  return (await response.json()) as Adr;
+}
+
+export async function changeAdrTags(number: number, tags: string[]): Promise<Adr> {
+  const response = await sendJson(`${BASE_URL}/${number}/tags`, "PUT", { tags });
+  if (!response.ok) {
+    throw await responseError(response, "Tagien tallennus epäonnistui");
   }
   return (await response.json()) as Adr;
 }

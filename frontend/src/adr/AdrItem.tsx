@@ -1,28 +1,40 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import {
   type Adr,
   ADR_STATUS_LABELS,
   type AdrStatusChange,
   changeAdrStatus,
+  changeAdrTags,
   updateAdr,
 } from "../api/adrs";
-import { ADR_FIELDS, type AdrFormValues, missingRequiredFields } from "./fields";
+import {
+  ADR_FIELDS,
+  type AdrFormValues,
+  missingRequiredFields,
+  parseTags,
+  TAGS_LABEL,
+} from "./fields";
 
 interface Props {
   adr: Adr;
   /** Kaikki ADR:t korvaavan päätöksen valintaa varten. */
   allAdrs: Adr[];
+  /** Näytetäänkö sisältö avattuna. */
+  contentOpen: boolean;
+  /** Kutsutaan ennen siirtymistä linkistä toiseen päätökseen. */
+  onNavigate: (number: number) => void;
   onUpdated: (adr: Adr) => void;
 }
 
-type Mode = "view" | "edit" | "supersede";
+type Mode = "view" | "edit" | "supersede" | "tags";
 
 /** Yksi ADR: tila, tilan vaihto ja muokkaus ehdotusvaiheessa (A-02, ADR-007). */
-export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
+export function AdrItem({ adr, allAdrs, contentOpen, onNavigate, onUpdated }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [values, setValues] = useState<AdrFormValues>(toFormValues(adr));
   const [replacement, setReplacement] = useState("");
+  const [tagText, setTagText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +63,7 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
   function openMode(next: Mode) {
     setValues(toFormValues(adr));
     setReplacement("");
+    setTagText(adr.tags.join(", "));
     setError(null);
     setMode(next);
   }
@@ -82,9 +95,14 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
     changeStatus({ status: "superseded", superseded_by: Number(replacement) });
   }
 
+  function handleSaveTags(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void run(() => changeAdrTags(adr.number, parseTags(tagText)));
+  }
+
   if (mode === "edit") {
     return (
-      <li>
+      <li id={anchorId(adr.number)}>
         <form aria-label={`Muokkaa ${adr.identifier}`} onSubmit={handleSave} noValidate>
           {ADR_FIELDS.map((field) => {
             const id = `adr-${adr.number}-${field.name}`;
@@ -128,11 +146,17 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
   );
 
   return (
-    <li>
+    <li id={anchorId(adr.number)}>
       <strong>{adr.identifier}</strong> {adr.title}{" "}
       <span>
         ({ADR_STATUS_LABELS[adr.status]} {formatDate(adr.status_changed_at)}
-        {adr.superseded_by !== null && `, korvaava: ${formatIdentifier(adr.superseded_by)}`})
+        {adr.superseded_by !== null && (
+          <AdrLink label="korvaava" number={adr.superseded_by} onNavigate={onNavigate} />
+        )}
+        {adr.supersedes.map((number) => (
+          <AdrLink key={number} label="korvaa" number={number} onNavigate={onNavigate} />
+        ))}
+        )
       </span>
       {adr.status === "proposed" && (
         <>
@@ -193,9 +217,86 @@ export function AdrItem({ adr, allAdrs, onUpdated }: Props) {
           </button>
         </form>
       )}
+      {mode === "tags" && (
+        <form aria-label={`Muokkaa tageja ${adr.identifier}`} onSubmit={handleSaveTags}>
+          <label htmlFor={`adr-${adr.number}-tags`}>{TAGS_LABEL}</label>
+          <input
+            id={`adr-${adr.number}-tags`}
+            value={tagText}
+            onChange={(event) => setTagText(event.target.value)}
+          />
+          <button type="submit" disabled={busy}>
+            Tallenna
+          </button>
+          <button type="button" onClick={cancel}>
+            Peruuta
+          </button>
+        </form>
+      )}
       {error && <p role="alert">{error}</p>}
+      {adr.tags.length > 0 && <p>{`Tagit: ${adr.tags.join(", ")}`}</p>}
+      <AdrContent key={String(contentOpen)} adr={adr} initiallyOpen={contentOpen}>
+        {mode === "view" && (
+          <button
+            type="button"
+            aria-label={`Muokkaa tageja ${adr.identifier}`}
+            onClick={() => openMode("tags")}
+          >
+            Muokkaa tageja
+          </button>
+        )}
+      </AdrContent>
     </li>
   );
+}
+
+interface AdrContentProps {
+  adr: Adr;
+  initiallyOpen: boolean;
+  /** Toiminnot, jotka ovat käytettävissä vain, kun sisältö on avattu. */
+  children: ReactNode;
+}
+
+/** Päätöksen avattava sisältö (A-04). */
+function AdrContent({ adr, initiallyOpen, children }: AdrContentProps) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return (
+    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>Sisältö</summary>
+      <dl>
+        {ADR_FIELDS.filter((field) => field.name !== "title" && adr[field.name]).map((field) => (
+          <div key={field.name}>
+            <dt>{field.label}</dt>
+            <dd style={{ whiteSpace: "pre-wrap" }}>{adr[field.name]}</dd>
+          </div>
+        ))}
+      </dl>
+      {open && children}
+    </details>
+  );
+}
+
+interface AdrLinkProps {
+  label: string;
+  number: number;
+  onNavigate: (number: number) => void;
+}
+
+/** Linkki toiseen päätökseen samalla sivulla (A-03). */
+function AdrLink({ label, number, onNavigate }: AdrLinkProps) {
+  return (
+    <>
+      ,{" "}
+      <a
+        href={`#${anchorId(number)}`}
+        onClick={() => onNavigate(number)}
+      >{`${label}: ${formatIdentifier(number)}`}</a>
+    </>
+  );
+}
+
+function anchorId(number: number): string {
+  return `adr-${number}`;
 }
 
 function toFormValues(adr: Adr): AdrFormValues {

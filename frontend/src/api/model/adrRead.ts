@@ -18,9 +18,13 @@ export interface AdrRead {
   decision: string;
   alternatives: string | null;
   consequences: string | null;
+  tags: string[];
   status: AdrStatus;
   status_changed_at: string;
+  /** Tämän ADR:n korvaavan ADR:n numero. */
   superseded_by: number | null;
+  /** Numerot ADR:istä, jotka tämä ADR korvaa. */
+  supersedes: number[];
   created_at: string;
   /** Näyttömuoto, esim. ``ADR-001``. */
   readonly identifier: string;

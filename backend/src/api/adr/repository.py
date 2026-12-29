@@ -2,16 +2,18 @@
 
 from collections.abc import Sequence
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.orm import Session
 
 from api.adr.lifecycle import STATUS_LABELS, can_edit, can_transition
 from api.adr.models import Adr, AdrStatus
-from api.adr.schemas import AdrCreate, AdrStatusChange, AdrUpdate, format_identifier
+from api.adr.schemas import AdrCreate, AdrStatusChange, AdrTagsChange, AdrUpdate, format_identifier
 
 # Transaktiokohtaisen lukon avain ADR-numeroinnille (ADR-005). Mielivaltainen,
 # mutta pysyvä: sama luku kaikissa prosesseissa.
 ADR_NUMBERING_LOCK = 1_001
+
+SEARCHED_COLUMNS = (Adr.title, Adr.context, Adr.decision, Adr.alternatives, Adr.consequences)
 
 
 class AdrConflictError(Exception):
@@ -39,9 +41,28 @@ def create_adr(session: Session, data: AdrCreate) -> Adr:
     return adr
 
 
-def list_adrs(session: Session) -> Sequence[Adr]:
-    """Palauttaa ADR:t numerojärjestyksessä."""
-    return session.scalars(select(Adr).order_by(Adr.number)).all()
+def list_adrs(
+    session: Session,
+    *,
+    search: str = "",
+    statuses: Sequence[AdrStatus] = (),
+    tags: Sequence[str] = (),
+) -> Sequence[Adr]:
+    """Palauttaa ehtoihin sopivat ADR:t numerojärjestyksessä (A-04).
+
+    Jokaisen hakusanan on löydyttävä jostakin sisältökentästä, ja ADR:llä on oltava kaikki
+    annetut tagit.
+    """
+    query = select(Adr).order_by(Adr.number)
+    for word in search.split():
+        query = query.where(
+            or_(*(column.icontains(word, autoescape=True) for column in SEARCHED_COLUMNS))
+        )
+    if statuses:
+        query = query.where(Adr.status.in_(statuses))
+    if tags:
+        query = query.where(Adr.tags.contains(list(tags)))
+    return session.scalars(query).all()
 
 
 def get_adr(session: Session, number: int, *, for_update: bool = False) -> Adr | None:
@@ -61,6 +82,14 @@ def update_adr(session: Session, adr: Adr, data: AdrUpdate) -> Adr:
         )
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(adr, field, value)
+    session.commit()
+    session.refresh(adr)
+    return adr
+
+
+def change_tags(session: Session, adr: Adr, change: AdrTagsChange) -> Adr:
+    """Vaihtaa tagit. Sallittu kaikissa tiloissa, koska tagit eivät ole osa päätöstä (ADR-015)."""
+    adr.tags = change.tags
     session.commit()
     session.refresh(adr)
     return adr

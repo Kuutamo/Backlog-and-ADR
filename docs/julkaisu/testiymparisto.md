@@ -1,13 +1,15 @@
-# Testiympäristö: julkaisu, käyttäjät ja ylläpito (D-03–D-06, D-11, ADR-012, ADR-013)
+# Testiympäristö: julkaisu, käyttäjät ja ylläpito (D-03–D-06, D-11, ADR-012–ADR-014)
 
 Testiympäristö on Google Cloudissa: Cloud Run -palvelu `backlog-test`, Cloud SQL -tietokanta `backlog` ja kirjautuminen IAP:llä. Infra on määritelty kansiossa [`infra/`](../../infra/) OpenTofulla. Projektin perustaminen: [gcp-alustus.md](gcp-alustus.md).
 
 ## Julkaisu
 
-1. Varmista, että päähaaran CI on vihreä.
-2. GitHubissa **Actions > Julkaisu testiympäristöön > Run workflow**, haaraksi `main`.
+Jokainen merge päähaaraan julkaistaan automaattisesti ([ADR-014](../adr/0014-automaattinen-julkaisu.md)). Merge on siis julkaisupäätös: tarkista PR:ssä myös infran muutokset ja migraatiot, koska niitä ei hyväksytä enää erikseen.
+
+1. Mergeä PR. Päähaaran CI käynnistyy.
+2. Kun CI menee läpi, työnkulku **Julkaisu testiympäristöön** käynnistyy itse. Jos CI kaatuu, mitään ei julkaista.
 3. Työnkulku
-   1. tarkistaa, että CI on vihreä tälle commitille,
+   1. päättää jobissa *Päätä, julkaistaanko*, julkaistaanko ajo: vain päähaaran onnistunut CI-ajo kelpaa, ja vain jos päähaarassa ei ole uudempaa commitia. Syy näkyy ajon yhteenvedossa. Jos ajoa ei julkaista, julkaisujob näkyy ohitettuna.
    2. kirjautuu Google Cloudiin Workload Identity Federationilla,
    3. luo tai päivittää infran OpenTofulla (`tofu plan` näkyy lokissa ennen `apply`-vaihetta),
    4. buildaa kuvat ja työntää ne Artifact Registryyn commitin SHA:lla,
@@ -15,6 +17,12 @@ Testiympäristö on Google Cloudissa: Cloud Run -palvelu `backlog-test`, Cloud S
    6. julkaisee uuden revision. Revisio ottaa liikenteen vastaan vasta, kun backendin `/health` vastaa eli tietokantayhteys toimii.
    7. ajaa savutestin julkaistua osoitetta vastaan IAP:n läpi (ks. alla). Jos savutesti epäonnistuu, liikenne palautetaan automaattisesti edelliselle revisiolle ja julkaisu kaatuu.
 4. Osoite ja savutestin tulos näkyvät työnkulun yhteenvedossa ja ympäristön `test` sivulla.
+
+### Julkaisu käsin
+
+Käsin julkaistaan, kun julkaisu epäonnistui muusta syystä kuin koodin takia (esim. häiriö Google Cloudissa): **Actions > Julkaisu testiympäristöön > Run workflow**, haaraksi `main`. Päähaaran uusimman commitin CI:n on oltava vihreä. GitHubin mobiilisovelluksessa painiketta ei ole, joten avaa sivu selaimessa.
+
+Automaattisen julkaisun voi keskeyttää: **Actions > Julkaisu testiympäristöön > ⋯ > Disable workflow**. Se poistaa käytöstä myös käsin julkaisun, kunnes valitset **Enable workflow**.
 
 ### Savutesti (D-11, ADR-013)
 
@@ -25,7 +33,7 @@ Savutesti ([`scripts/src/tools/deployed_smoke.py`](../../scripts/src/tools/deplo
 
 Ensimmäisellä julkaisulla tämän muutoksen jälkeen savutesti voi odottaa useita minuutteja, koska uusien IAM-oikeuksien voimaantulo kestää. Työnkulku yrittää tunnuksen allekirjoitusta enintään 10 minuuttia ja savutesti IAP:n läpi pääsyä enintään 7 minuuttia.
 
-Jos savutesti epäonnistuu, yhteenvedossa lukee *Savutesti epäonnistui: liikenne palautettu*, ja virheen syy näkyy vaiheen **Savutesti IAP:n läpi** lokissa. Korjaa vika ja julkaise uudelleen: onnistunut julkaisu ohjaa liikenteen taas uusimmalle versiolle.
+Jos savutesti epäonnistuu, yhteenvedossa lukee *Savutesti epäonnistui: liikenne palautettu*, ja virheen syy näkyy vaiheen **Savutesti IAP:n läpi** lokissa. Korjaa vika ja mergeä korjaus: onnistunut julkaisu ohjaa liikenteen taas uusimmalle versiolle.
 
 Ensimmäinen julkaisu kestää noin 15–20 minuuttia, koska Cloud SQL -instanssin luonti on hidas. Myöhemmät julkaisut kestävät muutaman minuutin.
 

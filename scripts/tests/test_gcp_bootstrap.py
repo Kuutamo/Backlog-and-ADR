@@ -115,15 +115,22 @@ def test_state_bucket_is_in_eu_with_versioning(fresh_run: tuple[int, str, list[s
     assert _calls_with(calls, "storage buckets update", "--versioning")
 
 
-def test_wif_provider_trusts_only_this_repository(fresh_run: tuple[int, str, list[str]]) -> None:
+def test_wif_provider_trusts_only_main_branch_deployments(
+    fresh_run: tuple[int, str, list[str]],
+) -> None:
     _, _, calls = fresh_run
     providers = _calls_with(calls, "workload-identity-pools providers create-oidc")
     assert len(providers) == 1
     provider = providers[0]
     assert "--issuer-uri=https://token.actions.githubusercontent.com" in provider
     # Repon numeerinen tunniste ei muutu, vaikka repo nimettäisiin uudelleen tai poistettaisiin
-    # ja samanniminen luotaisiin tilalle.
-    assert "assertion.repository_id == '1467698334'" in provider
+    # ja samanniminen luotaisiin tilalle. Haara ja ympäristö rajaavat pois muiden haarojen
+    # työnkulut, jotka ohittaisivat PR:n ja CI:n.
+    assert (
+        "--attribute-condition=assertion.repository_id == '1467698334'"
+        " && assertion.ref == 'refs/heads/main'"
+        " && assertion.environment == 'test'"
+    ) in provider
 
 
 def test_deployer_can_be_impersonated_only_from_this_repository(

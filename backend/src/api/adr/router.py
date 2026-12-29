@@ -3,12 +3,12 @@
 from collections.abc import Sequence
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from api.adr import repository
-from api.adr.models import Adr
-from api.adr.schemas import AdrCreate, AdrRead, AdrStatusChange, AdrUpdate
+from api.adr.models import Adr, AdrStatus
+from api.adr.schemas import AdrCreate, AdrRead, AdrStatusChange, AdrTagsChange, AdrUpdate, Tags
 from api.db import get_session
 
 router = APIRouter(prefix="/adrs", tags=["adr"])
@@ -35,9 +35,29 @@ def create_adr(data: AdrCreate, session: SessionDep) -> Adr:
 
 
 @router.get("", response_model=list[AdrRead])
-def list_adrs(session: SessionDep) -> Sequence[Adr]:
-    """Listaa ADR:t numerojärjestyksessä."""
-    return repository.list_adrs(session)
+def list_adrs(
+    session: SessionDep,
+    q: Annotated[
+        str,
+        Query(
+            max_length=200,
+            description="Hakusanat. Jokaisen on löydyttävä otsikosta tai sisällöstä.",
+        ),
+    ] = "",
+    statuses: Annotated[
+        list[AdrStatus] | None,
+        Query(
+            alias="status",
+            description="Näytä vain nämä tilat. Parametrin voi antaa useita kertoja.",
+        ),
+    ] = None,
+    tags: Annotated[
+        Tags | None,
+        Query(alias="tag", description="Näytä vain ADR:t, joilla on kaikki nämä tagit."),
+    ] = None,
+) -> Sequence[Adr]:
+    """Listaa ADR:t numerojärjestyksessä. Hakuehdot yhdistetään (A-04)."""
+    return repository.list_adrs(session, search=q, statuses=statuses or (), tags=tags or ())
 
 
 @router.get("/{number}", response_model=AdrRead, responses=NOT_FOUND)
@@ -54,6 +74,13 @@ def update_adr(number: int, data: AdrUpdate, session: SessionDep) -> Adr:
         return repository.update_adr(session, adr, data)
     except repository.AdrConflictError as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+
+
+@router.put("/{number}/tags", response_model=AdrRead, responses=NOT_FOUND)
+def change_tags(number: int, change: AdrTagsChange, session: SessionDep) -> Adr:
+    """Vaihtaa ADR:n tagit. Sallittu kaikissa tiloissa (A-04, ADR-015)."""
+    adr = _get_or_404(session, number, for_update=True)
+    return repository.change_tags(session, adr, change)
 
 
 @router.put("/{number}/status", response_model=AdrRead, responses={**NOT_FOUND, **CONFLICT})
