@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from api.backlog import repository
-from api.backlog.models import Story, StoryPriority
+from api.backlog.models import Story, StoryPriority, StorySort
 from api.backlog.schemas import StoryCreate, StoryRead, StoryUpdate
 from api.db import get_session
 
@@ -42,12 +42,19 @@ def list_stories(
         list[StoryPriority] | None,
         Query(description="Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja."),
     ] = None,
+    sort: Annotated[
+        StorySort,
+        Query(
+            description="Järjestys: priority (Must ensin, B-04) tai wsjf (suurin WSJF ensin, "
+            "pisteyttämättömät viimeisenä, B-06)."
+        ),
+    ] = StorySort.PRIORITY,
 ) -> Sequence[Story]:
-    """Listaa tarinat prioriteetin mukaan (Must ensin), saman prioriteetin sisällä uusin ensin.
+    """Listaa tarinat valitussa järjestyksessä, saman arvon sisällä uusin ensin.
 
-    Priorisoimattomat tulevat viimeisenä (B-04).
+    Oletuksena prioriteetin mukaan (Must ensin, priorisoimattomat viimeisenä, B-04).
     """
-    return repository.list_stories(session, priority)
+    return repository.list_stories(session, priority, sort)
 
 
 @router.patch("/{story_id}", response_model=StoryRead, responses=NOT_FOUND)

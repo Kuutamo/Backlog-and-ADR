@@ -48,7 +48,7 @@
       "get": {
         "tags": ["backlog"],
         "summary": "List Stories",
-        "description": "Listaa tarinat prioriteetin mukaan (Must ensin), saman prioriteetin sisällä uusin ensin.\n\nPriorisoimattomat tulevat viimeisenä (B-04).",
+        "description": "Listaa tarinat valitussa järjestyksessä, saman arvon sisällä uusin ensin.\n\nOletuksena prioriteetin mukaan (Must ensin, priorisoimattomat viimeisenä, B-04).",
         "operationId": "list_stories_stories_get",
         "parameters": [
           {
@@ -71,6 +71,17 @@
               "title": "Priority"
             },
             "description": "Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StorySort",
+              "description": "Järjestys: priority (Must ensin, B-04) tai wsjf (suurin WSJF ensin, pisteyttämättömät viimeisenä, B-06).",
+              "default": "priority"
+            },
+            "description": "Järjestys: priority (Must ensin, B-04) tai wsjf (suurin WSJF ensin, pisteyttämättömät viimeisenä, B-06)."
           }
         ],
         "responses": {
@@ -878,6 +889,54 @@
       },
       "StoryCreate": {
         "properties": {
+          "business_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Value",
+            "description": "Liiketoiminta-arvo (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "time_criticality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Criticality",
+            "description": "Aikakriittisyys (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "risk_reduction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Reduction",
+            "description": "Riskin pieneneminen tai mahdollisuus (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "job_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Size",
+            "description": "Työmäärä (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
           "title": {
             "type": "string",
             "maxLength": 200,
@@ -970,6 +1029,62 @@
             "type": "array",
             "title": "Acceptance Criteria"
           },
+          "business_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Value"
+          },
+          "time_criticality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Criticality"
+          },
+          "risk_reduction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Reduction"
+          },
+          "job_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Size"
+          },
+          "wsjf": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wsjf",
+            "description": "(Arvo + aikakriittisyys + riskin pieneneminen) / työmäärä kahden desimaalin tarkkuudella. null, jos jokin osatekijä puuttuu (B-06)."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -984,10 +1099,21 @@
           "status",
           "priority",
           "acceptance_criteria",
+          "business_value",
+          "time_criticality",
+          "risk_reduction",
+          "job_size",
+          "wsjf",
           "created_at"
         ],
         "title": "StoryRead",
         "description": "Tallennettu tarina."
+      },
+      "StorySort": {
+        "type": "string",
+        "enum": ["priority", "wsjf"],
+        "title": "StorySort",
+        "description": "Tarinalistan järjestys: prioriteetti (B-04) tai WSJF (B-06)."
       },
       "StoryStatus": {
         "type": "string",
@@ -997,6 +1123,54 @@
       },
       "StoryUpdate": {
         "properties": {
+          "business_value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Value",
+            "description": "Liiketoiminta-arvo (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "time_criticality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Criticality",
+            "description": "Aikakriittisyys (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "risk_reduction": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Reduction",
+            "description": "Riskin pieneneminen tai mahdollisuus (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
+          "job_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Size",
+            "description": "Työmäärä (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu."
+          },
           "title": {
             "anyOf": [
               {
@@ -1063,7 +1237,7 @@
         },
         "type": "object",
         "title": "StoryUpdate",
-        "description": "Tarinan muutokset (B-02). Vain annetut kentät muuttuvat."
+        "description": "Tarinan muutokset (B-02). Vain annetut kentät muuttuvat.\n\nWSJF-pisteen voi tyhjentää null-arvolla (B-06)."
       },
       "ValidationError": {
         "properties": {

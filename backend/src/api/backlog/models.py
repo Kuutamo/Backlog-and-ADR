@@ -10,6 +10,7 @@ from sqlalchemy import (
     Enum,
     ForeignKey,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -42,6 +43,18 @@ class StoryPriority(StrEnum):
 # Listan järjestys: Must ensin, priorisoimattomat viimeisenä (B-04).
 PRIORITY_ORDER: tuple[StoryPriority, ...] = tuple(StoryPriority)
 
+# WSJF-pisteiden sallitut arvot: muokattu Fibonacci (B-06, ADR-016).
+WSJF_SCALE: tuple[int, ...] = (1, 2, 3, 5, 8, 13, 20)
+WSJF_FIELDS: tuple[str, ...] = ("business_value", "time_criticality", "risk_reduction", "job_size")
+_SCALE_SQL = ", ".join(str(value) for value in WSJF_SCALE)
+
+
+class StorySort(StrEnum):
+    """Tarinalistan järjestys: prioriteetti (B-04) tai WSJF (B-06)."""
+
+    PRIORITY = "priority"
+    WSJF = "wsjf"
+
 
 class Story(Base):
     """Käyttäjätarina."""
@@ -53,6 +66,11 @@ class Story(Base):
         # Sama rajoite ja nimi kuin migraatiossa 0005 (B-04).
         CheckConstraint(
             "priority IN ('must', 'should', 'could', 'wont')", name="ck_stories_priority"
+        ),
+        # Samat rajoitteet ja nimet kuin migraatiossa 0007 (B-06).
+        *(
+            CheckConstraint(f"{field} IN ({_SCALE_SQL})", name=f"ck_stories_{field}")
+            for field in WSJF_FIELDS
         ),
     )
 
@@ -78,6 +96,11 @@ class Story(Base):
         ),
         default=None,
     )
+    # WSJF-pisteet (B-06). Tyhjä arvo tarkoittaa, ettei osatekijää ole vielä arvioitu.
+    business_value: Mapped[int | None] = mapped_column(SmallInteger)
+    time_criticality: Mapped[int | None] = mapped_column(SmallInteger)
+    risk_reduction: Mapped[int | None] = mapped_column(SmallInteger)
+    job_size: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
@@ -92,6 +115,22 @@ class Story(Base):
     def acceptance_criteria(self) -> list[str]:
         """Hyväksymiskriteerien tekstit järjestyksessä (B-03)."""
         return [criterion.text for criterion in self.criteria]
+
+    @property
+    def wsjf(self) -> float | None:
+        """(Arvo + aikakriittisyys + riskin pieneneminen) / työmäärä kahden desimaalin tarkkuudella.
+
+        Tyhjä, jos jokin osatekijä puuttuu (B-06).
+        """
+        if (
+            self.business_value is None
+            or self.time_criticality is None
+            or self.risk_reduction is None
+            or self.job_size is None
+        ):
+            return None
+        cost_of_delay = self.business_value + self.time_criticality + self.risk_reduction
+        return round(cost_of_delay / self.job_size, 2)
 
 
 class AcceptanceCriterion(Base):

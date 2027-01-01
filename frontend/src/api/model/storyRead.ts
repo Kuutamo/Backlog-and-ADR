@@ -18,5 +18,11 @@ export interface StoryRead {
   status: StoryStatus;
   priority: StoryPriority | null;
   acceptance_criteria: string[];
+  business_value: number | null;
+  time_criticality: number | null;
+  risk_reduction: number | null;
+  job_size: number | null;
+  /** (Arvo + aikakriittisyys + riskin pieneneminen) / työmäärä kahden desimaalin tarkkuudella. null, jos jokin osatekijä puuttuu (B-06). */
+  wsjf: number | null;
   created_at: string;
 }
