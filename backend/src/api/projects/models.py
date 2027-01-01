@@ -13,6 +13,9 @@ NAME_MAX_LENGTH = 200
 # Tunniste: pienet kirjaimet ja numerot, osat erotettu yhdellä väliviivalla (esim. backlog-and-adr).
 KEY_PATTERN = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
+# Käyttöliittymän osoite on /{tunniste}, joten palvelimen omia polkuja ei voi käyttää (P-03).
+RESERVED_KEYS = frozenset({"api", "assets"})
+
 # Migraation 0008 luoma projekti, johon aiemmat tarinat ja ADR:t kuuluvat (ADR-017).
 DEFAULT_PROJECT_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
 DEFAULT_PROJECT_KEY = "backlog-and-adr"

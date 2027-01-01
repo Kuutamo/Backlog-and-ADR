@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from api.projects.models import KEY_MAX_LENGTH, KEY_PATTERN, NAME_MAX_LENGTH
+from api.projects.models import KEY_MAX_LENGTH, KEY_PATTERN, NAME_MAX_LENGTH, RESERVED_KEYS
 
 Key = Annotated[
     str,
@@ -35,6 +35,13 @@ class ProjectCreate(BaseModel):
     key: Key
     name: Name
     description: str | None = Field(default=None, description="Vapaamuotoinen kuvaus.")
+
+    @field_validator("key")
+    @classmethod
+    def not_reserved(cls, value: str) -> str:
+        if value in RESERVED_KEYS:
+            raise ValueError(f"Tunniste {value} on varattu sovelluksen omille poluille")
+        return value
 
     @field_validator("description")
     @classmethod

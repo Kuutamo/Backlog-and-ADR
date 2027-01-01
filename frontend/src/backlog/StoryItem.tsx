@@ -18,6 +18,8 @@ import { cleanCriteria, CriteriaFields, toCriteriaRows } from "./CriteriaFields"
 import { WsjfFields } from "./WsjfFields";
 
 interface Props {
+  /** Projekti, johon tarina kuuluu (P-03). */
+  projectKey: string;
   story: Story;
   onUpdated: (story: Story) => void;
   onDeleted: (id: string) => void;
@@ -26,7 +28,7 @@ interface Props {
 type Mode = "view" | "edit" | "confirm-delete";
 
 /** Yksi backlogin tarina: tila, prioriteetti, WSJF, muokkaus, poisto ja kriteerit (B-02–B-06). */
-export function StoryItem({ story, onUpdated, onDeleted }: Props) {
+export function StoryItem({ projectKey, story, onUpdated, onDeleted }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [title, setTitle] = useState(story.title);
   const [description, setDescription] = useState(story.description ?? "");
@@ -48,11 +50,11 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
   }
 
   function changeStatus(status: StoryStatus) {
-    void run(async () => onUpdated(await updateStory(story.id, { status })));
+    void run(async () => onUpdated(await updateStory(projectKey, story.id, { status })));
   }
 
   function changePriority(priority: StoryPriority | null) {
-    void run(async () => onUpdated(await updateStory(story.id, { priority })));
+    void run(async () => onUpdated(await updateStory(projectKey, story.id, { priority })));
   }
 
   function cancel() {
@@ -88,7 +90,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
         ]),
       );
       onUpdated(
-        await updateStory(story.id, {
+        await updateStory(projectKey, story.id, {
           title: trimmedTitle,
           description: trimmedDescription || null,
           ...changedScores,
@@ -101,7 +103,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
 
   function handleDelete() {
     void run(async () => {
-      await deleteStory(story.id);
+      await deleteStory(projectKey, story.id);
       onDeleted(story.id);
     });
   }
