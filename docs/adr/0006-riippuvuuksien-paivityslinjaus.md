@@ -42,4 +42,6 @@ Päivityksiä tulee viikoittain muutama PR, ja niiden katselmointi on osa ylläp
 
 ## Poikkeukset
 
-Ei poikkeuksia. Sprintti 1:n kolme npm-haavoittuvuutta (`tinypool` 2 × critical, `@vitest/mocker` moderate) tulivat Vitest 3:sta, ja ne korjattiin päivittämällä Vitest versioon 5 (T-03).
+- **`js-yaml`-override (2027-01-01):** `orval` 8.57.0 (uusin) riippuu versiosta `js-yaml` 4.3.2, jossa on vakava haavoittuvuus GHSA-2xrw-5p2q-h55j. `frontend/package.json` pakottaa `overrides`-kentällä korjatun version `^4.3.3`. Override poistetaan, kun `orval` käyttää korjattua versiota itse (`npm view orval dependencies.js-yaml`).
+
+Sprintti 1:n kolme npm-haavoittuvuutta (`tinypool` 2 × critical, `@vitest/mocker` moderate) tulivat Vitest 3:sta, ja ne korjattiin päivittämällä Vitest versioon 5 (T-03).
