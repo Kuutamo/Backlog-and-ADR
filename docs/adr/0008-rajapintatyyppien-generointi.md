@@ -1,6 +1,6 @@
 # ADR-008: Rajapintatyyppien generointi OpenAPI-kuvauksesta
 
-- **Tila:** Ehdotettu
+- **Tila:** Hyväksytty (2027-01-01)
 - **Päivämäärä:** 2026-12-01, päivitetty 2026-12-14 (generointityökalu vaihdettu Orvaliin)
 
 ## Konteksti
