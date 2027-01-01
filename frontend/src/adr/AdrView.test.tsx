@@ -52,7 +52,7 @@ describe("AdrView", () => {
       ]),
     );
 
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     const items = await screen.findAllByRole("listitem");
     expect(items).toHaveLength(2);
@@ -64,7 +64,7 @@ describe("AdrView", () => {
   it("kertoo, kun päätöksiä ei vielä ole", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
 
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByText("Päätöksiä ei ole vielä kirjattu.")).toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe("AdrView", () => {
   it("vaatii otsikon, kontekstin ja päätöksen", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
     await screen.findByText("Päätöksiä ei ole vielä kirjattu.");
 
     await user.type(screen.getByLabelText("Otsikko"), "Vain otsikko");
@@ -90,7 +90,7 @@ describe("AdrView", () => {
       .mockResolvedValueOnce(jsonResponse([adr({ title: "Teknologiapino" })]))
       .mockResolvedValueOnce(jsonResponse(created, 201));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
     await screen.findByText("Teknologiapino");
 
     await user.type(screen.getByLabelText("Otsikko"), "Lisenssi");
@@ -130,7 +130,7 @@ describe("AdrView", () => {
       ]),
     );
 
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     const items = await screen.findAllByRole("listitem");
     expect(items[0]).toHaveTextContent("Korvattu 30.11.2026");
@@ -148,7 +148,7 @@ describe("AdrView", () => {
         ),
       );
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Hyväksy ADR-001" }));
 
@@ -166,7 +166,7 @@ describe("AdrView", () => {
       .mockResolvedValueOnce(jsonResponse([adr({})]))
       .mockResolvedValueOnce(jsonResponse(adr({ status: "rejected" })));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Hylkää ADR-001" }));
 
@@ -190,7 +190,7 @@ describe("AdrView", () => {
         jsonResponse(adr({ title: "Vanha", status: "superseded", superseded_by: 3 })),
       );
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Korvaa ADR-001" }));
     const form = screen.getByRole("form", { name: "Korvaa ADR-001" });
@@ -234,7 +234,7 @@ describe("AdrView", () => {
       ]),
     );
 
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     const items = await screen.findAllByRole("listitem");
     const [first, , replacement] = items as [HTMLElement, HTMLElement, HTMLElement];
@@ -255,7 +255,7 @@ describe("AdrView", () => {
       )
       .mockResolvedValueOnce(jsonResponse(adr({ status: "superseded", superseded_by: 2 })));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Korvaa ADR-001" }));
     await user.selectOptions(screen.getByLabelText("Korvaava päätös"), "2");
@@ -270,7 +270,7 @@ describe("AdrView", () => {
       .mockResolvedValueOnce(jsonResponse([adr({ title: "Pino", alternatives: "Java" })]))
       .mockResolvedValueOnce(jsonResponse(adr({ title: "Teknologiapino" })));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa ADR-001" }));
     const form = screen.getByRole("form", { name: "Muokkaa ADR-001" });
@@ -301,7 +301,7 @@ describe("AdrView", () => {
   it("muokkaus vaatii pakolliset kentät", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([adr({})]));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa ADR-001" }));
     const form = screen.getByRole("form", { name: "Muokkaa ADR-001" });
@@ -315,7 +315,7 @@ describe("AdrView", () => {
   it("hyväksyttyä ADR:ää ei voi muokata", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([adr({ status: "accepted" })]));
 
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByRole("button", { name: "Korvaa ADR-001" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Muokkaa ADR-001" })).not.toBeInTheDocument();
@@ -327,7 +327,7 @@ describe("AdrView", () => {
       .mockResolvedValueOnce(jsonResponse([adr({})]))
       .mockResolvedValueOnce(jsonResponse({ detail: "Tilaa ei voi vaihtaa" }, 409));
     const user = userEvent.setup();
-    render(<AdrView />);
+    render(<AdrView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Hyväksy ADR-001" }));
 
@@ -351,7 +351,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
         .mockResolvedValueOnce(jsonResponse([kanta]));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
       const form = await screen.findByRole("search");
 
       await user.type(within(form).getByLabelText("Hakuteksti"), "postgresql & muut");
@@ -373,7 +373,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
         .mockResolvedValueOnce(jsonResponse([]));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
 
       await user.type(await screen.findByLabelText("Hakuteksti"), "puuttuu");
       await user.click(screen.getByRole("button", { name: "Hae" }));
@@ -389,7 +389,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([kanta]))
         .mockResolvedValueOnce(jsonResponse({}, 500));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
 
       await user.type(await screen.findByLabelText("Hakuteksti"), "x");
       await user.click(screen.getByRole("button", { name: "Hae" }));
@@ -403,7 +403,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([kanta, ulkoasu]))
         .mockResolvedValueOnce(jsonResponse([ulkoasu]));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
       await user.type(await screen.findByLabelText("Hakuteksti"), "ulkoasu");
       await user.click(screen.getByRole("button", { name: "Hae" }));
       await screen.findByText("Osumia: 1");
@@ -418,7 +418,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([kanta]))
         .mockResolvedValueOnce(jsonResponse([kanta]));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
       expect(await screen.findByText("PostgreSQL")).not.toBeVisible();
 
       await user.type(screen.getByLabelText("Hakuteksti"), "postgresql");
@@ -435,7 +435,7 @@ describe("AdrView", () => {
         .mockResolvedValueOnce(jsonResponse([]))
         .mockResolvedValueOnce(jsonResponse(adr({ tags: ["backend", "data"] }), 201));
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
       await screen.findByText("Päätöksiä ei ole vielä kirjattu.");
 
       await user.type(screen.getByLabelText("Otsikko"), "O");
@@ -466,7 +466,7 @@ describe("AdrView", () => {
           jsonResponse(adr({ status: "accepted", tags: ["data", "tietoturva"] })),
         );
       const user = userEvent.setup();
-      render(<AdrView />);
+      render(<AdrView projectKey="backlog-and-adr" />);
 
       await user.click(await screen.findByText("Sisältö"));
       await user.click(await screen.findByRole("button", { name: "Muokkaa tageja ADR-001" }));

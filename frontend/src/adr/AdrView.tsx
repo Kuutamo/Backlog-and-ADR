@@ -18,7 +18,12 @@ interface SearchResult {
   byText: boolean;
 }
 
-export function AdrView() {
+interface Props {
+  /** Valitun projektin tunniste (P-03). */
+  projectKey: string;
+}
+
+export function AdrView({ projectKey }: Props) {
   const [adrs, setAdrs] = useState<Adr[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +38,7 @@ export function AdrView() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchAdrs()
+    fetchAdrs(projectKey)
       .then((loaded) => {
         if (!cancelled) setAdrs(loaded);
       })
@@ -46,13 +51,13 @@ export function AdrView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [projectKey]);
 
   async function handleSearch(filters: AdrFilters) {
     const search = ++latestSearch.current;
     setError(null);
     try {
-      const matches = await fetchAdrs(filters);
+      const matches = await fetchAdrs(projectKey, filters);
       if (search !== latestSearch.current) return;
       setResult({
         numbers: new Set(matches.map((adr) => adr.number)),
@@ -79,7 +84,7 @@ export function AdrView() {
     setSaving(true);
     setError(null);
     try {
-      const created = await createAdr(toNewAdr(values, parseTags(tagText)));
+      const created = await createAdr(projectKey, toNewAdr(values, parseTags(tagText)));
       setAdrs((current) => [...current, created]);
       setValues(EMPTY_ADR_FORM);
       setTagText("");
@@ -158,6 +163,7 @@ export function AdrView() {
           {visible.map((adr) => (
             <AdrItem
               key={adr.id}
+              projectKey={projectKey}
               adr={adr}
               allAdrs={adrs}
               contentOpen={result?.byText ?? false}

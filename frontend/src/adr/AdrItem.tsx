@@ -17,6 +17,8 @@ import {
 } from "./fields";
 
 interface Props {
+  /** Projekti, johon ADR kuuluu (P-03). */
+  projectKey: string;
   adr: Adr;
   /** Kaikki ADR:t korvaavan päätöksen valintaa varten. */
   allAdrs: Adr[];
@@ -30,7 +32,7 @@ interface Props {
 type Mode = "view" | "edit" | "supersede" | "tags";
 
 /** Yksi ADR: tila, tilan vaihto ja muokkaus ehdotusvaiheessa (A-02, ADR-007). */
-export function AdrItem({ adr, allAdrs, contentOpen, onNavigate, onUpdated }: Props) {
+export function AdrItem({ projectKey, adr, allAdrs, contentOpen, onNavigate, onUpdated }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [values, setValues] = useState<AdrFormValues>(toFormValues(adr));
   const [replacement, setReplacement] = useState("");
@@ -52,7 +54,7 @@ export function AdrItem({ adr, allAdrs, contentOpen, onNavigate, onUpdated }: Pr
   }
 
   function changeStatus(change: AdrStatusChange) {
-    void run(() => changeAdrStatus(adr.number, change));
+    void run(() => changeAdrStatus(projectKey, adr.number, change));
   }
 
   function cancel() {
@@ -76,7 +78,7 @@ export function AdrItem({ adr, allAdrs, contentOpen, onNavigate, onUpdated }: Pr
       return;
     }
     void run(() =>
-      updateAdr(adr.number, {
+      updateAdr(projectKey, adr.number, {
         title: values.title.trim(),
         context: values.context.trim(),
         decision: values.decision.trim(),
@@ -97,7 +99,7 @@ export function AdrItem({ adr, allAdrs, contentOpen, onNavigate, onUpdated }: Pr
 
   function handleSaveTags(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void run(() => changeAdrTags(adr.number, parseTags(tagText)));
+    void run(() => changeAdrTags(projectKey, adr.number, parseTags(tagText)));
   }
 
   if (mode === "edit") {

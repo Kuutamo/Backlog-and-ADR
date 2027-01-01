@@ -50,7 +50,7 @@ describe("BacklogView", () => {
       ]),
     );
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     const items = await screen.findAllByRole("listitem");
     expect(items).toHaveLength(2);
@@ -62,7 +62,7 @@ describe("BacklogView", () => {
   it("kertoo, kun backlog on tyhjä", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByText("Backlogissa ei ole vielä tarinoita.")).toBeInTheDocument();
   });
@@ -70,7 +70,7 @@ describe("BacklogView", () => {
   it("vaatii otsikon eikä lähetä tyhjää tarinaa", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Backlogissa ei ole vielä tarinoita.");
 
     await user.type(screen.getByLabelText("Otsikko"), "   ");
@@ -87,7 +87,7 @@ describe("BacklogView", () => {
         jsonResponse(story({ id: "2", title: "Uusi", description: "Kuvaus" }), 201),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Vanha");
 
     await user.type(screen.getByLabelText("Otsikko"), "Uusi");
@@ -110,7 +110,7 @@ describe("BacklogView", () => {
   it("näyttää virheen, jos tarinoiden haku epäonnistuu", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 500));
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Tarinoiden haku epäonnistui");
   });
@@ -122,7 +122,7 @@ describe("BacklogView", () => {
         jsonResponse(story({ id: "7", title: "Kanban", status: "in_progress" })),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     const select = await screen.findByLabelText("Tila: Kanban");
     expect(select).toHaveDisplayValue("Backlog");
@@ -142,7 +142,7 @@ describe("BacklogView", () => {
       )
       .mockResolvedValueOnce(jsonResponse(story({ id: "7", title: "Uusi", description: null })));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa: Vanha" }));
     const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
@@ -168,7 +168,7 @@ describe("BacklogView", () => {
   it("ei tallenna muokkausta ilman otsikkoa", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([story({ id: "7", title: "Vanha" })]));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa: Vanha" }));
     const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
@@ -182,7 +182,7 @@ describe("BacklogView", () => {
   it("muokkauksen voi perua", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([story({ id: "7", title: "Vanha" })]));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa: Vanha" }));
     await user.click(screen.getByRole("button", { name: "Peruuta" }));
@@ -198,7 +198,7 @@ describe("BacklogView", () => {
       )
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Poista: Poistuu" }));
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -217,7 +217,7 @@ describe("BacklogView", () => {
   it("perutettu poisto ei poista tarinaa", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([story({ id: "2", title: "Säilyy" })]));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Poista: Säilyy" }));
     await user.click(screen.getByRole("button", { name: "Peruuta" }));
@@ -231,7 +231,7 @@ describe("BacklogView", () => {
       .mockResolvedValueOnce(jsonResponse([story({ id: "7", title: "Kanban" })]))
       .mockResolvedValueOnce(jsonResponse({ detail: "Tarinaa ei löydy" }, 404));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.selectOptions(await screen.findByLabelText("Tila: Kanban"), "Valmis");
 
@@ -243,7 +243,7 @@ describe("BacklogView", () => {
       jsonResponse([story({ id: "7", title: "Kriteerit", acceptance_criteria: ["Eka", "Toka"] })]),
     );
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     const list = await screen.findByRole("list", { name: "Hyväksymiskriteerit: Kriteerit" });
     const items = within(list).getAllByRole("listitem");
@@ -253,7 +253,7 @@ describe("BacklogView", () => {
   it("ei näytä kriteerilistaa, jos kriteerejä ei ole (B-03)", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([story({ id: "7", title: "Ilman" })]));
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await screen.findByText("Ilman");
     expect(screen.queryByRole("list", { name: /Hyväksymiskriteerit/ })).not.toBeInTheDocument();
@@ -266,7 +266,7 @@ describe("BacklogView", () => {
         jsonResponse(story({ id: "2", title: "Uusi", acceptance_criteria: ["Eka", "Toka"] }), 201),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Backlogissa ei ole vielä tarinoita.");
     const form = screen.getByRole("form", { name: "Uusi tarina" });
 
@@ -300,7 +300,7 @@ describe("BacklogView", () => {
         jsonResponse(story({ id: "7", title: "Vanha", acceptance_criteria: ["Jää", "Uusi"] })),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa: Vanha" }));
     const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
@@ -338,7 +338,7 @@ describe("BacklogView", () => {
       ]),
     );
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByLabelText("Prioriteetti: Must")).toHaveDisplayValue("Must");
     expect(screen.getByLabelText("Prioriteetti: Wont")).toHaveDisplayValue("Won't");
@@ -355,7 +355,7 @@ describe("BacklogView", () => {
       )
       .mockResolvedValueOnce(jsonResponse(story({ id: "2", title: "Nousija", priority: "must" })));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.selectOptions(await screen.findByLabelText("Prioriteetti: Nousija"), "Must");
 
@@ -376,7 +376,7 @@ describe("BacklogView", () => {
       .mockResolvedValueOnce(jsonResponse([story({ id: "1", title: "Tarina", priority: "must" })]))
       .mockResolvedValueOnce(jsonResponse(story({ id: "1", title: "Tarina", priority: null })));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.selectOptions(
       await screen.findByLabelText("Prioriteetti: Tarina"),
@@ -404,7 +404,7 @@ describe("BacklogView", () => {
         jsonResponse(story({ id: "3", title: "Should", priority: "should" }), 201),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Could", { selector: "strong" });
     const form = screen.getByRole("form", { name: "Uusi tarina" });
 
@@ -437,7 +437,7 @@ describe("BacklogView", () => {
       ]),
     );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Ilman");
 
     await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Should");
@@ -461,7 +461,7 @@ describe("BacklogView", () => {
       jsonResponse([story({ id: "1", title: "Must", priority: "must" })]),
     );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Must", { selector: "strong" });
 
     await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Could");
@@ -477,7 +477,7 @@ describe("BacklogView", () => {
       ]),
     );
 
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     expect(await screen.findByLabelText("WSJF: Pisteytetty")).toHaveTextContent("WSJF 0,77");
     expect(screen.getByLabelText("WSJF: Ilman")).toHaveTextContent("WSJF ei pisteytetty");
@@ -499,7 +499,7 @@ describe("BacklogView", () => {
       ),
     );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Backlogissa ei ole vielä tarinoita.");
     const form = screen.getByRole("form", { name: "Uusi tarina" });
 
@@ -529,7 +529,7 @@ describe("BacklogView", () => {
 
   it("WSJF-asteikko on muokattu Fibonacci (B-06)", async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse([]));
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Backlogissa ei ole vielä tarinoita.");
     const form = screen.getByRole("form", { name: "Uusi tarina" });
 
@@ -556,7 +556,7 @@ describe("BacklogView", () => {
         jsonResponse({ ...scored, job_size: 13, risk_reduction: null, wsjf: null }),
       );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
 
     await user.click(await screen.findByRole("button", { name: "Muokkaa: Tarina" }));
     const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
@@ -589,7 +589,7 @@ describe("BacklogView", () => {
       ]),
     );
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Must ilman");
     const shownTitles = () =>
       within(screen.getByRole("list", { name: "Tarinat" }))
@@ -615,7 +615,7 @@ describe("BacklogView", () => {
       )
       .mockResolvedValueOnce(jsonResponse(story({ id: "2", title: "Nousija", wsjf: 9 })));
     const user = userEvent.setup();
-    render(<BacklogView />);
+    render(<BacklogView projectKey="backlog-and-adr" />);
     await screen.findByText("Nousija");
     await user.selectOptions(screen.getByLabelText("Järjestä"), "WSJF");
 

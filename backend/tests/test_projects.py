@@ -195,3 +195,12 @@ def test_projects_cannot_be_deleted(client: TestClient) -> None:
 
     assert client.delete("/projects/uto").status_code == 405
     assert client.get("/projects/uto").status_code == 200
+
+
+@pytest.mark.parametrize("key", ["api", "assets"])
+def test_key_reserved_for_app_paths_is_rejected(client: TestClient, key: str) -> None:
+    """Tunniste on käyttöliittymän osoitteessa (/uto), joten palvelimen polut ovat varattuja."""
+    response = client.post("/projects", json={**UTO, "key": key})
+
+    assert response.status_code == 422
+    assert "varattu" in response.text

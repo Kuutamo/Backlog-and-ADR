@@ -2,7 +2,7 @@
 // generoidusta kansiosta model/ (T-02, ADR-008). Päivitys: `make types`.
 
 import { responseError, sendJson } from "./http";
-import { DEFAULT_PROJECT_KEY, projectPath } from "./projects";
+import { projectPath } from "./projects";
 import type {
   StoryCreate as ApiStoryCreate,
   StoryPriority as ApiStoryPriority,
@@ -96,35 +96,41 @@ export function sortStories(stories: Story[], mode: StorySortMode = "priority"):
   );
 }
 
-// Projektin valinta tulee tarinassa P-03. Siihen asti käytetään oletusprojektia.
-const BASE_URL = `${projectPath(DEFAULT_PROJECT_KEY)}/stories`;
+/** Projektin tarinoiden polku (P-02, P-03). */
+function baseUrl(projectKey: string): string {
+  return `${projectPath(projectKey)}/stories`;
+}
 
-export async function fetchStories(): Promise<Story[]> {
-  const response = await fetch(BASE_URL);
+export async function fetchStories(projectKey: string): Promise<Story[]> {
+  const response = await fetch(baseUrl(projectKey));
   if (!response.ok) {
     throw new Error(`Tarinoiden haku epäonnistui (${response.status})`);
   }
   return (await response.json()) as Story[];
 }
 
-export async function createStory(story: NewStory): Promise<Story> {
-  const response = await sendJson(BASE_URL, "POST", story);
+export async function createStory(projectKey: string, story: NewStory): Promise<Story> {
+  const response = await sendJson(baseUrl(projectKey), "POST", story);
   if (!response.ok) {
     throw await responseError(response, "Tarinan tallennus epäonnistui");
   }
   return (await response.json()) as Story;
 }
 
-export async function updateStory(id: string, changes: StoryUpdate): Promise<Story> {
-  const response = await sendJson(`${BASE_URL}/${id}`, "PATCH", changes);
+export async function updateStory(
+  projectKey: string,
+  id: string,
+  changes: StoryUpdate,
+): Promise<Story> {
+  const response = await sendJson(`${baseUrl(projectKey)}/${id}`, "PATCH", changes);
   if (!response.ok) {
     throw await responseError(response, "Tarinan tallennus epäonnistui");
   }
   return (await response.json()) as Story;
 }
 
-export async function deleteStory(id: string): Promise<void> {
-  const response = await fetch(`${BASE_URL}/${id}`, { method: "DELETE" });
+export async function deleteStory(projectKey: string, id: string): Promise<void> {
+  const response = await fetch(`${baseUrl(projectKey)}/${id}`, { method: "DELETE" });
   if (!response.ok) {
     throw await responseError(response, "Tarinan poisto epäonnistui");
   }

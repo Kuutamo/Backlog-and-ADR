@@ -36,7 +36,12 @@ function matchesFilter(story: Story, filter: PriorityFilter): boolean {
   return story.priority === filter;
 }
 
-export function BacklogView() {
+interface Props {
+  /** Valitun projektin tunniste (P-03). */
+  projectKey: string;
+}
+
+export function BacklogView({ projectKey }: Props) {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +56,7 @@ export function BacklogView() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchStories()
+    fetchStories(projectKey)
       .then((loaded) => {
         if (!cancelled) setStories(loaded);
       })
@@ -64,7 +69,7 @@ export function BacklogView() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [projectKey]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,7 +83,7 @@ export function BacklogView() {
     try {
       const trimmedDescription = description.trim();
       const cleanedCriteria = cleanCriteria(criteria);
-      const created = await createStory({
+      const created = await createStory(projectKey, {
         title: trimmedTitle,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
         ...(priority ? { priority } : {}),
@@ -181,6 +186,7 @@ export function BacklogView() {
           {visibleStories.map((story) => (
             <StoryItem
               key={story.id}
+              projectKey={projectKey}
               story={story}
               onUpdated={(updated) =>
                 setStories((current) =>
