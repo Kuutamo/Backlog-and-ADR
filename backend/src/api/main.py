@@ -11,12 +11,14 @@ from sqlalchemy.orm import Session
 from api.adr.router import router as adr_router
 from api.backlog.router import router as backlog_router
 from api.db import get_session
+from api.projects.router import router as projects_router
 
 app = FastAPI(
     title="Backlog and ADR API",
     version="0.1.0",
     description="Backlog-työkalun ja ADR-rekisterin REST-rajapinta.",
 )
+app.include_router(projects_router)
 app.include_router(backlog_router)
 app.include_router(adr_router)
 

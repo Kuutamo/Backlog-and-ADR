@@ -57,3 +57,9 @@ root_packages = ["api"]
 name = "Backlog- ja ADR-moduulit ovat toisistaan riippumattomia"
 type = "independence"
 modules = ["api.backlog", "api.adr"]
+
+[[tool.importlinter.contracts]]
+name = "Projektit eivät riipu sisältömoduuleista (ADR-017)"
+type = "forbidden"
+source_modules = ["api.projects"]
+forbidden_modules = ["api.backlog", "api.adr"]
