@@ -32,4 +32,4 @@ Backendin skeemamuutoksen jälkeen kehittäjä ajaa `make types` ja commitoi tul
 
 Enum-skeemoista Orval tuottaa tyypin lisäksi samannimisen vakio-olion (`as const`), joten generoidussa koodissa on myös pieniä ajonaikaisia arvoja. Polkujen ja operaatioiden tyyppejä ei enää generoida, koska asiakkaat käyttävät vain skeemoja.
 
-Generointi ei enää estä TypeScript 7:ään siirtymistä. Siirtymä odottaa kuitenkin, kunnes `typescript-eslint` tukee TypeScript 7:ää, joten frontend pysyy toistaiseksi TypeScript 5:ssä.
+Generointi ei enää estä TypeScript 7:ään siirtymistä. Siirtymä odottaa kuitenkin, kunnes `typescript-eslint` tukee TypeScript 7:ää, joten frontend pysyy toistaiseksi TypeScript 6.0:ssa. Se on uusin versio, jota `typescript-eslint` tukee (`<6.1.0`). Nosto 5.9:stä 6.0:aan tehtiin 1.1.2027, ja Dependabotin TypeScript 7 -PR #43 suljettiin.
