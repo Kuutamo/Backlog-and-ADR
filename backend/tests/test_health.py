@@ -14,4 +14,4 @@ def test_openapi_description_is_available(client: TestClient) -> None:
     assert response.status_code == 200
     paths = response.json()["paths"]
     assert "/health" in paths
-    assert "/stories" in paths
+    assert "/projects/{key}/stories" in paths

@@ -129,6 +129,7 @@ class StoryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    project_id: uuid.UUID = Field(description="Projekti, johon tarina kuuluu (P-02).")
     title: str
     description: str | None
     status: StoryStatus

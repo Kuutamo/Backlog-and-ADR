@@ -12,6 +12,9 @@ import type { AdrStatus } from "./adrStatus";
  */
 export interface AdrRead {
   id: string;
+  /** Projekti, johon ADR kuuluu (P-02). */
+  project_id: string;
+  /** Juokseva numero projektin sisällä (ADR-017). */
   number: number;
   title: string;
   context: string;

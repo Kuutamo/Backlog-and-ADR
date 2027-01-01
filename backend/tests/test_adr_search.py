@@ -8,18 +8,23 @@ from fastapi.testclient import TestClient
 
 def create_adr(client: TestClient, **overrides: Any) -> dict[str, Any]:
     data = {"title": "Otsikko", "context": "Konteksti", "decision": "Valinta", **overrides}
-    response = client.post("/adrs", json=data)
+    response = client.post("/projects/backlog-and-adr/adrs", json=data)
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
     return body
 
 
 def set_status(client: TestClient, number: int, status: str) -> None:
-    assert client.put(f"/adrs/{number}/status", json={"status": status}).status_code == 200
+    assert (
+        client.put(
+            f"/projects/backlog-and-adr/adrs/{number}/status", json={"status": status}
+        ).status_code
+        == 200
+    )
 
 
 def search(client: TestClient, **params: Any) -> list[int]:
-    response = client.get("/adrs", params=params)
+    response = client.get("/projects/backlog-and-adr/adrs", params=params)
     assert response.status_code == 200, response.text
     return [adr["number"] for adr in response.json()]
 
@@ -84,7 +89,9 @@ def test_status_filter(client: TestClient) -> None:
 
 
 def test_unknown_status_is_rejected(client: TestClient) -> None:
-    assert client.get("/adrs", params={"status": "draft"}).status_code == 422
+    assert (
+        client.get("/projects/backlog-and-adr/adrs", params={"status": "draft"}).status_code == 422
+    )
 
 
 def test_tag_filter_requires_all_given_tags(client: TestClient) -> None:
@@ -116,7 +123,10 @@ def test_tags_are_normalized(client: TestClient) -> None:
     adr = create_adr(client, tags=[" Tietoturva ", "backend", "BACKEND", " "])
 
     assert adr["tags"] == ["backend", "tietoturva"]
-    assert client.get("/adrs/1").json()["tags"] == ["backend", "tietoturva"]
+    assert client.get("/projects/backlog-and-adr/adrs/1").json()["tags"] == [
+        "backend",
+        "tietoturva",
+    ]
 
 
 def test_tags_are_optional(client: TestClient) -> None:
@@ -129,7 +139,9 @@ def test_tags_are_optional(client: TestClient) -> None:
 def test_invalid_tags_are_rejected(client: TestClient, tags: list[str]) -> None:
     create_adr(client)
 
-    assert client.put("/adrs/1/tags", json={"tags": tags}).status_code == 422
+    assert (
+        client.put("/projects/backlog-and-adr/adrs/1/tags", json={"tags": tags}).status_code == 422
+    )
 
 
 @pytest.mark.parametrize("status", ["proposed", "accepted", "rejected"])
@@ -137,9 +149,9 @@ def test_tags_can_be_changed_in_any_status(client: TestClient, status: str) -> N
     created = create_adr(client, tags=["vanha"])
     if status != "proposed":
         set_status(client, 1, status)
-    before = client.get("/adrs/1").json()
+    before = client.get("/projects/backlog-and-adr/adrs/1").json()
 
-    response = client.put("/adrs/1/tags", json={"tags": ["uusi"]})
+    response = client.put("/projects/backlog-and-adr/adrs/1/tags", json={"tags": ["uusi"]})
 
     assert response.status_code == 200
     assert response.json() == {**before, "tags": ["uusi"]}
@@ -150,9 +162,11 @@ def test_tags_of_superseded_adr_can_be_changed(client: TestClient) -> None:
     for number in (1, 2):
         create_adr(client)
         set_status(client, number, "accepted")
-    client.put("/adrs/1/status", json={"status": "superseded", "superseded_by": 2})
+    client.put(
+        "/projects/backlog-and-adr/adrs/1/status", json={"status": "superseded", "superseded_by": 2}
+    )
 
-    response = client.put("/adrs/1/tags", json={"tags": ["historia"]})
+    response = client.put("/projects/backlog-and-adr/adrs/1/tags", json={"tags": ["historia"]})
 
     assert response.json()["tags"] == ["historia"]
     assert response.json()["superseded_by"] == 2
@@ -161,8 +175,12 @@ def test_tags_of_superseded_adr_can_be_changed(client: TestClient) -> None:
 def test_tags_can_be_removed(client: TestClient) -> None:
     create_adr(client, tags=["vanha"])
 
-    assert client.put("/adrs/1/tags", json={"tags": []}).json()["tags"] == []
+    assert (
+        client.put("/projects/backlog-and-adr/adrs/1/tags", json={"tags": []}).json()["tags"] == []
+    )
 
 
 def test_tags_of_missing_adr_returns_404(client: TestClient) -> None:
-    assert client.put("/adrs/99/tags", json={"tags": []}).status_code == 404
+    assert (
+        client.put("/projects/backlog-and-adr/adrs/99/tags", json={"tags": []}).status_code == 404
+    )

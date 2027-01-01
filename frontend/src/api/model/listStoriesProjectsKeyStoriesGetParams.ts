@@ -8,7 +8,7 @@
 import type { StoryPriority } from "./storyPriority";
 import type { StorySort } from "./storySort";
 
-export type ListStoriesStoriesGetParams = {
+export type ListStoriesProjectsKeyStoriesGetParams = {
   /** Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja. */
   priority?: StoryPriority[] | null;
   /** Järjestys: priority (Must ensin, B-04) tai wsjf (suurin WSJF ensin, pisteyttämättömät viimeisenä, B-06). */

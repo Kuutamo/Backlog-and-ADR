@@ -51,11 +51,11 @@ Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautu
 
 ## ADR:ien vienti Markdowniksi
 
-Sovellukseen tallennetut ADR:t saa Markdown-tiedostoiksi, yhden tiedoston jokaista ADR:ää kohden (`0001-otsikko.md`, sama muoto kuin `docs/adr/`). Skripti lukee ADR:t rajapinnasta, joten backendin pitää olla käynnissä (`make dev`).
+Sovellukseen tallennetut ADR:t saa Markdown-tiedostoiksi, yhden tiedoston jokaista ADR:ää kohden (`0001-otsikko.md`, sama muoto kuin `docs/adr/`). ADR:t numeroidaan projekteittain, joten vienti tehdään yhdestä projektista kerrallaan ([ADR-017](docs/adr/0017-projektit.md)). Skripti lukee ADR:t rajapinnasta, joten backendin pitää olla käynnissä (`make dev`).
 
 ```bash
-make export-adrs                                  # kansioon adr-vienti/
-make export-adrs URL=http://localhost:8000 OUT=docs/adr
+make export-adrs                                  # Backlog-and-ADR kansioon adr-vienti/
+make export-adrs PROJECT=uto OUT=../uto/docs/adr  # Uton ADR:t pelin repoon
 ```
 
 Jos ADR:n otsikko on muuttunut, saman numeron vanha tiedosto korvataan. Muihin kansion tiedostoihin skripti ei koske.

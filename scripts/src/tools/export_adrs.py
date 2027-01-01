@@ -4,7 +4,9 @@ Hakee ADR:t sovelluksen REST-rajapinnasta ja kirjoittaa yhden tiedoston jokaista
 kohden, nimettynä numeron ja otsikon mukaan (``0001-teknologiapino.md``). Skriptit eivät
 importtaa backendia, joten rajapinta on ainoa riippuvuus.
 
-Käyttö: ``uv run export-adrs --url http://localhost:8000 --out adr-vienti``
+Käyttö: ``uv run export-adrs --url http://localhost:8000 --project uto --out adr-vienti``
+
+ADR:t numeroidaan projekteittain, joten vienti tehdään aina yhdestä projektista (ADR-017).
 """
 
 import argparse
@@ -12,6 +14,7 @@ import json
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime
@@ -21,6 +24,7 @@ from typing import TypedDict
 from tools.naming import adr_filename
 
 DEFAULT_URL = "http://localhost:8000"
+DEFAULT_PROJECT = "backlog-and-adr"
 DEFAULT_OUT = Path("adr-vienti")
 TIMEOUT_SECONDS = 10
 
@@ -117,9 +121,9 @@ def export_adrs(adrs: Iterable[AdrData], out_dir: Path) -> list[Path]:
     return written
 
 
-def fetch_adrs(base_url: str) -> list[AdrData]:
-    """Hakee kaikki ADR:t rajapinnasta numerojärjestyksessä."""
-    url = base_url.rstrip("/") + "/adrs"
+def fetch_adrs(base_url: str, project: str = DEFAULT_PROJECT) -> list[AdrData]:
+    """Hakee projektin kaikki ADR:t rajapinnasta numerojärjestyksessä."""
+    url = f"{base_url.rstrip('/')}/projects/{urllib.parse.quote(project)}/adrs"
     with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
         adrs: list[AdrData] = json.load(response)
     return sorted(adrs, key=lambda adr: adr["number"])
@@ -133,18 +137,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--url", default=DEFAULT_URL, help=f"Rajapinnan osoite (oletus {DEFAULT_URL})"
     )
     parser.add_argument(
+        "--project",
+        default=DEFAULT_PROJECT,
+        help=f"Projektin tunniste (oletus {DEFAULT_PROJECT})",
+    )
+    parser.add_argument(
         "--out", type=Path, default=DEFAULT_OUT, help=f"Kohdekansio (oletus {DEFAULT_OUT})"
     )
     args = parser.parse_args(argv)
 
     try:
-        adrs = fetch_adrs(args.url)
+        adrs = fetch_adrs(args.url, args.project)
     except (urllib.error.URLError, OSError, ValueError) as error:
-        print(f"Virhe: ADR:iä ei saatu haettua osoitteesta {args.url}: {error}", file=sys.stderr)
+        print(
+            f"Virhe: projektin {args.project} ADR:iä ei saatu haettua osoitteesta {args.url}: "
+            f"{error}",
+            file=sys.stderr,
+        )
         return 1
 
     written = export_adrs(adrs, args.out)
-    print(f"Vietiin {len(written)} ADR:ää kansioon {args.out}")
+    print(f"Vietiin projektin {args.project} {len(written)} ADR:ää kansioon {args.out}")
     return 0
 
 

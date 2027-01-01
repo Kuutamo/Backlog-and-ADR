@@ -7,6 +7,7 @@ import { AdrView } from "./AdrView";
 function adr(overrides: Partial<Adr>): Adr {
   return {
     id: "1",
+    project_id: "00000000-0000-4000-8000-000000000001",
     number: 1,
     identifier: "ADR-001",
     title: "Päätös",
@@ -102,7 +103,7 @@ describe("AdrView", () => {
     expect(items).toHaveLength(2);
     expect(items[1]).toHaveTextContent("ADR-002");
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/adrs",
+      "/api/projects/backlog-and-adr/adrs",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({
@@ -152,7 +153,7 @@ describe("AdrView", () => {
     await user.click(await screen.findByRole("button", { name: "Hyväksy ADR-001" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/adrs/1/status",
+      "/api/projects/backlog-and-adr/adrs/1/status",
       expect.objectContaining({ method: "PUT", body: JSON.stringify({ status: "accepted" }) }),
     );
     const item = await screen.findByText(/Hyväksytty 1\.12\.2026/);
@@ -170,7 +171,7 @@ describe("AdrView", () => {
     await user.click(await screen.findByRole("button", { name: "Hylkää ADR-001" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/adrs/1/status",
+      "/api/projects/backlog-and-adr/adrs/1/status",
       expect.objectContaining({ body: JSON.stringify({ status: "rejected" }) }),
     );
     expect(await screen.findByText(/Hylätty/)).toBeInTheDocument();
@@ -203,7 +204,7 @@ describe("AdrView", () => {
     await user.click(within(form).getByRole("button", { name: "Merkitse korvatuksi" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/adrs/1/status",
+      "/api/projects/backlog-and-adr/adrs/1/status",
       expect.objectContaining({
         method: "PUT",
         body: JSON.stringify({ status: "superseded", superseded_by: 3 }),
@@ -281,7 +282,7 @@ describe("AdrView", () => {
     await user.click(within(form).getByRole("button", { name: "Tallenna" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/adrs/1",
+      "/api/projects/backlog-and-adr/adrs/1",
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({
@@ -361,7 +362,7 @@ describe("AdrView", () => {
 
       expect(await screen.findByText("Osumia: 1")).toBeInTheDocument();
       expect(fetchMock).toHaveBeenLastCalledWith(
-        "/api/adrs?q=postgresql+%26+muut&status=proposed&tag=backend&tag=data",
+        "/api/projects/backlog-and-adr/adrs?q=postgresql+%26+muut&status=proposed&tag=backend&tag=data",
       );
       expect(screen.getAllByRole("listitem")).toHaveLength(1);
       expect(screen.queryByText("Ulkoasu")).not.toBeInTheDocument();
@@ -445,7 +446,7 @@ describe("AdrView", () => {
 
       expect(await screen.findByText("Tagit: backend, data")).toBeInTheDocument();
       expect(fetchMock).toHaveBeenLastCalledWith(
-        "/api/adrs",
+        "/api/projects/backlog-and-adr/adrs",
         expect.objectContaining({
           body: JSON.stringify({
             title: "O",
@@ -476,7 +477,7 @@ describe("AdrView", () => {
       await user.click(within(form).getByRole("button", { name: "Tallenna" }));
 
       expect(fetchMock).toHaveBeenLastCalledWith(
-        "/api/adrs/1/tags",
+        "/api/projects/backlog-and-adr/adrs/1/tags",
         expect.objectContaining({
           method: "PUT",
           body: JSON.stringify({ tags: ["data", "tietoturva"] }),

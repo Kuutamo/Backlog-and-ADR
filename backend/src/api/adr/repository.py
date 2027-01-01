@@ -1,5 +1,6 @@
 """ADR:ien tallennus ja haku."""
 
+import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import func, or_, select, text
@@ -10,7 +11,8 @@ from api.adr.models import Adr, AdrStatus
 from api.adr.schemas import AdrCreate, AdrStatusChange, AdrTagsChange, AdrUpdate, format_identifier
 
 # Transaktiokohtaisen lukon avain ADR-numeroinnille (ADR-005). Mielivaltainen,
-# mutta pysyvä: sama luku kaikissa prosesseissa.
+# mutta pysyvä: sama luku kaikissa prosesseissa. Toinen avain on projektista johdettu, joten
+# eri projektien numerointi ei odota toisiaan (ADR-017).
 ADR_NUMBERING_LOCK = 1_001
 
 SEARCHED_COLUMNS = (Adr.title, Adr.context, Adr.decision, Adr.alternatives, Adr.consequences)
@@ -24,17 +26,29 @@ class InvalidReplacementError(Exception):
     """Korvaavaksi annettu ADR ei kelpaa (HTTP 422)."""
 
 
-def create_adr(session: Session, data: AdrCreate) -> Adr:
-    """Tallentaa ADR:n seuraavalla vapaalla numerolla (edellinen suurin + 1).
+def create_adr(session: Session, project_id: uuid.UUID, data: AdrCreate) -> Adr:
+    """Tallentaa ADR:n projektin seuraavalla vapaalla numerolla (edellinen suurin + 1).
 
     Lukko pitää numeroinnin yksikäsitteisenä myös rinnakkaisissa pyynnöissä, ja se
-    vapautuu automaattisesti transaktion päättyessä.
+    vapautuu automaattisesti transaktion päättyessä. Jokaisella projektilla on oma sarja
+    (ADR-017).
     """
-    session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": ADR_NUMBERING_LOCK})
-    next_number = session.scalar(select(func.coalesce(func.max(Adr.number), 0) + 1))
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(:key, hashtext(:project))"),
+        {"key": ADR_NUMBERING_LOCK, "project": str(project_id)},
+    )
+    next_number = session.scalar(
+        select(func.coalesce(func.max(Adr.number), 0) + 1).where(Adr.project_id == project_id)
+    )
     # Luonti on myös ensimmäinen tilamuutos (Ehdotettu), joten aikaleimat ovat samat.
     now = session.scalar(select(func.clock_timestamp()))
-    adr = Adr(number=next_number, created_at=now, status_changed_at=now, **data.model_dump())
+    adr = Adr(
+        project_id=project_id,
+        number=next_number,
+        created_at=now,
+        status_changed_at=now,
+        **data.model_dump(),
+    )
     session.add(adr)
     session.commit()
     session.refresh(adr)
@@ -43,6 +57,7 @@ def create_adr(session: Session, data: AdrCreate) -> Adr:
 
 def list_adrs(
     session: Session,
+    project_id: uuid.UUID,
     *,
     search: str = "",
     statuses: Sequence[AdrStatus] = (),
@@ -53,7 +68,7 @@ def list_adrs(
     Jokaisen hakusanan on löydyttävä jostakin sisältökentästä, ja ADR:llä on oltava kaikki
     annetut tagit.
     """
-    query = select(Adr).order_by(Adr.number)
+    query = select(Adr).where(Adr.project_id == project_id).order_by(Adr.number)
     for word in search.split():
         query = query.where(
             or_(*(column.icontains(word, autoescape=True) for column in SEARCHED_COLUMNS))
@@ -65,8 +80,10 @@ def list_adrs(
     return session.scalars(query).all()
 
 
-def get_adr(session: Session, number: int, *, for_update: bool = False) -> Adr | None:
-    query = select(Adr).where(Adr.number == number)
+def get_adr(
+    session: Session, project_id: uuid.UUID, number: int, *, for_update: bool = False
+) -> Adr | None:
+    query = select(Adr).where(Adr.project_id == project_id, Adr.number == number)
     if for_update:
         query = query.with_for_update()
     return session.scalar(query)
@@ -119,7 +136,9 @@ def _check_replacement(session: Session, adr: Adr, replacement_number: int | Non
         raise InvalidReplacementError("ADR ei voi korvata itseään.")
     # Korvaava rivi lukitaan, jotta rinnakkainen tilanvaihto ei ohita sääntöjä (ADR-007).
     replacement = (
-        get_adr(session, replacement_number, for_update=True) if replacement_number else None
+        get_adr(session, adr.project_id, replacement_number, for_update=True)
+        if replacement_number
+        else None
     )
     if replacement is None or replacement.status is not AdrStatus.ACCEPTED:
         session.rollback()

@@ -2,6 +2,7 @@
 // generoidusta kansiosta model/ (T-02, ADR-008). Päivitys: `make types`.
 
 import { responseError, sendJson } from "./http";
+import { DEFAULT_PROJECT_KEY, projectPath } from "./projects";
 import type {
   StoryCreate as ApiStoryCreate,
   StoryPriority as ApiStoryPriority,
@@ -95,7 +96,8 @@ export function sortStories(stories: Story[], mode: StorySortMode = "priority"):
   );
 }
 
-const BASE_URL = "/api/stories";
+// Projektin valinta tulee tarinassa P-03. Siihen asti käytetään oletusprojektia.
+const BASE_URL = `${projectPath(DEFAULT_PROJECT_KEY)}/stories`;
 
 export async function fetchStories(): Promise<Story[]> {
   const response = await fetch(BASE_URL);

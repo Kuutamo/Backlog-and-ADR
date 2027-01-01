@@ -15,10 +15,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from api.db import Base
+from api.projects.models import DEFAULT_PROJECT_ID
 
 TITLE_MAX_LENGTH = 200
 
@@ -75,6 +77,13 @@ class Story(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    # Projekti, johon tarina kuuluu (P-02, ADR-017). Oletusarvo on edellisen version tallennuksia
+    # varten (migraatio 0009).
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", name="fk_stories_project"),
+        index=True,
+        server_default=text(f"'{DEFAULT_PROJECT_ID}'::uuid"),
+    )
     title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH))
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[StoryStatus] = mapped_column(

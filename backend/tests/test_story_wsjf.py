@@ -18,14 +18,14 @@ def scores(value: int, time: int, risk: int, size: int) -> dict[str, int]:
 
 
 def create_story(client: TestClient, title: str, **overrides: Any) -> dict[str, Any]:
-    response = client.post("/stories", json={"title": title, **overrides})
+    response = client.post("/projects/backlog-and-adr/stories", json={"title": title, **overrides})
     assert response.status_code == 201, response.text
     body: dict[str, Any] = response.json()
     return body
 
 
 def titles(client: TestClient, query: str = "") -> list[str]:
-    response = client.get(f"/stories{query}")
+    response = client.get(f"/projects/backlog-and-adr/stories{query}")
     assert response.status_code == 200, response.text
     return [story["title"] for story in response.json()]
 
@@ -60,11 +60,13 @@ def test_wsjf_is_empty_until_all_scores_are_given(client: TestClient) -> None:
 def test_scores_can_be_changed_and_cleared(client: TestClient) -> None:
     story = create_story(client, "Tarina", **scores(1, 1, 1, 1))
 
-    changed = client.patch(f"/stories/{story['id']}", json={"job_size": 3})
+    changed = client.patch(f"/projects/backlog-and-adr/stories/{story['id']}", json={"job_size": 3})
     assert changed.status_code == 200
     assert changed.json()["wsjf"] == 1.0
 
-    cleared = client.patch(f"/stories/{story['id']}", json={"risk_reduction": None})
+    cleared = client.patch(
+        f"/projects/backlog-and-adr/stories/{story['id']}", json={"risk_reduction": None}
+    )
     assert cleared.status_code == 200
     assert cleared.json()["risk_reduction"] is None
     assert cleared.json()["wsjf"] is None
@@ -73,7 +75,9 @@ def test_scores_can_be_changed_and_cleared(client: TestClient) -> None:
 def test_update_without_scores_keeps_them(client: TestClient) -> None:
     story = create_story(client, "Tarina", **scores(8, 5, 3, 2))
 
-    response = client.patch(f"/stories/{story['id']}", json={"title": "Uusi"})
+    response = client.patch(
+        f"/projects/backlog-and-adr/stories/{story['id']}", json={"title": "Uusi"}
+    )
 
     assert response.json()["wsjf"] == 8.0
 
@@ -81,7 +85,9 @@ def test_update_without_scores_keeps_them(client: TestClient) -> None:
 @pytest.mark.parametrize("field", FIELDS)
 @pytest.mark.parametrize("value", [0, 4, 21, -1, 2.5, "8"])
 def test_value_outside_scale_is_rejected(client: TestClient, field: str, value: object) -> None:
-    response = client.post("/stories", json={"title": "Tarina", field: value})
+    response = client.post(
+        "/projects/backlog-and-adr/stories", json={"title": "Tarina", field: value}
+    )
 
     assert response.status_code == 422
 
@@ -121,4 +127,4 @@ def test_default_order_is_still_priority(client: TestClient) -> None:
 
 
 def test_unknown_sort_is_rejected(client: TestClient) -> None:
-    assert client.get("/stories?sort=title").status_code == 422
+    assert client.get("/projects/backlog-and-adr/stories?sort=title").status_code == 422

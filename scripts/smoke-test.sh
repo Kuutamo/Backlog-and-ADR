@@ -65,15 +65,15 @@ wait_for "http://localhost:$WEB_PORT/" "<title>Backlog ja ADR</title>"
 wait_for "http://localhost:$WEB_PORT/api/health" '"status":"ok"'
 
 echo "Tarinan tallennus frontendin kautta tietokantaan"
-curl -fsS -X POST "http://localhost:$WEB_PORT/api/stories" \
+curl -fsS -X POST "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/stories" \
   -H "Content-Type: application/json" \
   -d '{"title":"Savutestin tarina"}' >/dev/null
-wait_for "http://localhost:$WEB_PORT/api/stories" "Savutestin tarina"
+wait_for "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/stories" "Savutestin tarina"
 
 echo "ADR:n tallennus frontendin kautta tietokantaan"
-curl -fsS -X POST "http://localhost:$WEB_PORT/api/adrs" \
+curl -fsS -X POST "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/adrs" \
   -H "Content-Type: application/json" \
   -d '{"title":"Savutestin päätös","context":"Savutesti","decision":"Tallennetaan"}' >/dev/null
-wait_for "http://localhost:$WEB_PORT/api/adrs/1" '"identifier":"ADR-001"'
+wait_for "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/adrs/1" '"identifier":"ADR-001"'
 
 echo "Savutesti läpi: tietokanta, backend ja frontend käynnistyvät, ja tarina sekä ADR tallentuvat."

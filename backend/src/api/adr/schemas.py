@@ -134,7 +134,8 @@ class AdrRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    number: int
+    project_id: uuid.UUID = Field(description="Projekti, johon ADR kuuluu (P-02).")
+    number: int = Field(description="Juokseva numero projektin sisällä (ADR-017).")
     title: str
     context: str
     decision: str
