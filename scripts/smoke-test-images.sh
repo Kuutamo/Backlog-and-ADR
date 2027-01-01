@@ -65,17 +65,17 @@ wait_for "http://localhost:$WEB_PORT/" "<title>Backlog ja ADR</title>"
 wait_for "http://localhost:$WEB_PORT/api/health" '"status":"ok"'
 
 echo "Tarinan tallennus frontendin kautta tietokantaan"
-curl -fsS -X POST "http://localhost:$WEB_PORT/api/stories" \
+curl -fsS -X POST "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/stories" \
   -H "Content-Type: application/json" \
   -d '{"title":"Kuvan savutestin tarina"}' >/dev/null
-wait_for "http://localhost:$WEB_PORT/api/stories" "Kuvan savutestin tarina"
+wait_for "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/stories" "Kuvan savutestin tarina"
 
 echo "ADR:n tallennus frontendin kautta tietokantaan"
-curl -fsS -X POST "http://localhost:$WEB_PORT/api/adrs" \
+curl -fsS -X POST "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/adrs" \
   -H "Content-Type: application/json" \
   -d '{"title":"Kuvan savutestin päätös","context":"Savutesti","decision":"Tallennetaan"}' \
   >/dev/null
-wait_for "http://localhost:$WEB_PORT/api/adrs/1" '"identifier":"ADR-001"'
+wait_for "http://localhost:$WEB_PORT/api/projects/backlog-and-adr/adrs/1" '"identifier":"ADR-001"'
 
 echo "Frontendin reititys: tuntematon polku palauttaa sovelluksen"
 wait_for "http://localhost:$WEB_PORT/jokin/syva/polku" "<title>Backlog ja ADR</title>"

@@ -2,6 +2,7 @@
 // generoidusta kansiosta model/ (T-02, ADR-008). Päivitys: `make types`.
 
 import { responseError, sendJson } from "./http";
+import { DEFAULT_PROJECT_KEY, projectPath } from "./projects";
 import type {
   AdrCreate as ApiAdrCreate,
   AdrRead as ApiAdrRead,
@@ -24,7 +25,8 @@ export const ADR_STATUS_LABELS: Record<AdrStatus, string> = {
   superseded: "Korvattu",
 };
 
-const BASE_URL = "/api/adrs";
+// Projektin valinta tulee tarinassa P-03. Siihen asti käytetään oletusprojektia.
+const BASE_URL = `${projectPath(DEFAULT_PROJECT_KEY)}/adrs`;
 
 /** Hakuehdot (A-04). Tyhjä arvo ei rajaa. */
 export interface AdrFilters {

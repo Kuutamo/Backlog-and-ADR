@@ -14,14 +14,16 @@ VALID_ADR: dict[str, Any] = {
 
 
 def create_adr(client: TestClient, **overrides: Any) -> dict[str, Any]:
-    response = client.post("/adrs", json={**VALID_ADR, **overrides})
+    response = client.post("/projects/backlog-and-adr/adrs", json={**VALID_ADR, **overrides})
     assert response.status_code == 201
     body: dict[str, Any] = response.json()
     return body
 
 
 def change_status(client: TestClient, number: int, status: str, **extra: Any) -> Any:
-    return client.put(f"/adrs/{number}/status", json={"status": status, **extra})
+    return client.put(
+        f"/projects/backlog-and-adr/adrs/{number}/status", json={"status": status, **extra}
+    )
 
 
 def test_new_adr_is_proposed(client: TestClient) -> None:
@@ -40,7 +42,7 @@ def test_status_change_and_its_date_are_saved(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "accepted"
-    saved = client.get("/adrs/1").json()
+    saved = client.get("/projects/backlog-and-adr/adrs/1").json()
     assert saved["status"] == "accepted"
     changed_at = datetime.fromisoformat(saved["status_changed_at"])
     assert changed_at > datetime.fromisoformat(adr["created_at"])
@@ -59,7 +61,7 @@ def test_superseding_requires_replacing_adr(client: TestClient) -> None:
     response = change_status(client, 1, "superseded")
 
     assert response.status_code == 422
-    assert client.get("/adrs/1").json()["status"] == "accepted"
+    assert client.get("/projects/backlog-and-adr/adrs/1").json()["status"] == "accepted"
 
 
 def test_accepted_adr_is_superseded_by_accepted_adr(client: TestClient) -> None:
@@ -84,9 +86,12 @@ def test_link_is_visible_in_both_adrs(client: TestClient) -> None:
     superseded = change_status(client, 1, "superseded", superseded_by=2).json()
 
     assert (superseded["superseded_by"], superseded["supersedes"]) == (2, [])
-    replacement = client.get("/adrs/2").json()
+    replacement = client.get("/projects/backlog-and-adr/adrs/2").json()
     assert (replacement["superseded_by"], replacement["supersedes"]) == (None, [1])
-    assert [adr["supersedes"] for adr in client.get("/adrs").json()] == [[], [1]]
+    assert [adr["supersedes"] for adr in client.get("/projects/backlog-and-adr/adrs").json()] == [
+        [],
+        [1],
+    ]
 
 
 def test_adr_can_supersede_several_adrs(client: TestClient) -> None:
@@ -97,7 +102,7 @@ def test_adr_can_supersede_several_adrs(client: TestClient) -> None:
     change_status(client, 2, "superseded", superseded_by=3)
     change_status(client, 1, "superseded", superseded_by=3)
 
-    assert client.get("/adrs/3").json()["supersedes"] == [1, 2]
+    assert client.get("/projects/backlog-and-adr/adrs/3").json()["supersedes"] == [1, 2]
 
 
 def test_chain_shows_only_direct_links(client: TestClient) -> None:
@@ -109,7 +114,7 @@ def test_chain_shows_only_direct_links(client: TestClient) -> None:
     middle = change_status(client, 2, "superseded", superseded_by=3).json()
 
     assert (middle["superseded_by"], middle["supersedes"]) == (3, [1])
-    assert client.get("/adrs/3").json()["supersedes"] == [2]
+    assert client.get("/projects/backlog-and-adr/adrs/3").json()["supersedes"] == [2]
 
 
 def test_new_adr_supersedes_nothing(client: TestClient) -> None:
@@ -133,7 +138,7 @@ def test_replacing_adr_must_be_another_accepted_adr(
     response = change_status(client, 1, "superseded", superseded_by=replacement)
 
     assert response.status_code == 422
-    assert client.get("/adrs/1").json()["status"] == "accepted"
+    assert client.get("/projects/backlog-and-adr/adrs/1").json()["status"] == "accepted"
 
 
 def test_superseded_by_is_only_for_superseded_status(client: TestClient) -> None:
@@ -184,7 +189,8 @@ def test_proposed_adr_can_be_edited(client: TestClient) -> None:
     create_adr(client, alternatives="Java")
 
     response = client.patch(
-        "/adrs/1", json={"decision": "  Python, FastAPI ja SQLAlchemy ", "alternatives": " "}
+        "/projects/backlog-and-adr/adrs/1",
+        json={"decision": "  Python, FastAPI ja SQLAlchemy ", "alternatives": " "},
     )
 
     assert response.status_code == 200
@@ -193,7 +199,10 @@ def test_proposed_adr_can_be_edited(client: TestClient) -> None:
     assert body["alternatives"] is None
     assert body["title"] == "Teknologiapino"
     assert body["number"] == 1
-    assert client.get("/adrs/1").json()["decision"] == "Python, FastAPI ja SQLAlchemy"
+    assert (
+        client.get("/projects/backlog-and-adr/adrs/1").json()["decision"]
+        == "Python, FastAPI ja SQLAlchemy"
+    )
 
 
 @pytest.mark.parametrize("field", ["title", "context", "decision"])
@@ -203,16 +212,18 @@ def test_required_fields_cannot_be_emptied(
 ) -> None:
     create_adr(client)
 
-    response = client.patch("/adrs/1", json={field: value})
+    response = client.patch("/projects/backlog-and-adr/adrs/1", json={field: value})
 
     assert response.status_code == 422
-    assert client.get("/adrs/1").json()[field] == VALID_ADR[field]
+    assert client.get("/projects/backlog-and-adr/adrs/1").json()[field] == VALID_ADR[field]
 
 
 def test_number_and_status_cannot_be_changed_by_editing(client: TestClient) -> None:
     create_adr(client)
 
-    response = client.patch("/adrs/1", json={"number": 5, "status": "accepted"})
+    response = client.patch(
+        "/projects/backlog-and-adr/adrs/1", json={"number": 5, "status": "accepted"}
+    )
 
     assert response.status_code == 200
     assert response.json()["number"] == 1
@@ -224,11 +235,14 @@ def test_decided_adr_cannot_be_edited(client: TestClient, status: str) -> None:
     create_adr(client)
     change_status(client, 1, status)
 
-    response = client.patch("/adrs/1", json={"title": "Muutettu"})
+    response = client.patch("/projects/backlog-and-adr/adrs/1", json={"title": "Muutettu"})
 
     assert response.status_code == 409
-    assert client.get("/adrs/1").json()["title"] == "Teknologiapino"
+    assert client.get("/projects/backlog-and-adr/adrs/1").json()["title"] == "Teknologiapino"
 
 
 def test_edit_missing_adr_returns_404(client: TestClient) -> None:
-    assert client.patch("/adrs/99", json={"title": "Ei ole"}).status_code == 404
+    assert (
+        client.patch("/projects/backlog-and-adr/adrs/99", json={"title": "Ei ole"}).status_code
+        == 404
+    )

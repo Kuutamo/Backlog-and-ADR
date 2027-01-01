@@ -32,8 +32,8 @@ types: ## Generoi frontendin tyypit backendin OpenAPI-kuvauksesta (T-02)
 	uv run python -m api.openapi_export frontend/openapi.json
 	cd frontend && npm run generate:types
 
-export-adrs: ## Vie ADR:t Markdown-tiedostoiksi kansioon adr-vienti (A-05, vaatii käynnissä olevan backendin)
-	uv run export-adrs --url $(or $(URL),http://localhost:8000) --out $(or $(OUT),adr-vienti)
+export-adrs: ## Vie projektin ADR:t Markdown-tiedostoiksi kansioon adr-vienti (A-05, vaatii käynnissä olevan backendin)
+	uv run export-adrs --url $(or $(URL),http://localhost:8000) --project $(or $(PROJECT),backlog-and-adr) --out $(or $(OUT),adr-vienti)
 
 check: check-python check-frontend check-types ## Aja samat tarkistukset kuin CI
 

@@ -94,7 +94,7 @@ def _handler(app: FakeApp) -> type[BaseHTTPRequestHandler]:
             elif method == "GET" and path == "/api/health":
                 ok = app.health_status == 200
                 self._send(app.health_status, {"status": "ok" if ok else "error"})
-            elif method == "POST" and path == "/api/stories":
+            elif method == "POST" and path == "/api/projects/backlog-and-adr/stories":
                 story_id = f"id-{app.next_story_id}"
                 app.next_story_id += 1
                 story = {"id": story_id, "title": self._body()["title"]}
@@ -102,23 +102,23 @@ def _handler(app: FakeApp) -> type[BaseHTTPRequestHandler]:
                 if not app.lose_created_stories:
                     app.stories[story_id] = story
                 self._send(201, story)
-            elif method == "GET" and path == "/api/stories":
+            elif method == "GET" and path == "/api/projects/backlog-and-adr/stories":
                 self._send(200, list(app.stories.values()))
-            elif method == "DELETE" and path.startswith("/api/stories/"):
-                story_id = path.removeprefix("/api/stories/")
+            elif method == "DELETE" and path.startswith("/api/projects/backlog-and-adr/stories/"):
+                story_id = path.removeprefix("/api/projects/backlog-and-adr/stories/")
                 if app.stories.pop(story_id, None) is None:
                     self._send(404, {"detail": "Tarinaa ei löydy"})
                 else:
                     self._send(204)
-            elif method == "GET" and path == "/api/adrs":
+            elif method == "GET" and path == "/api/projects/backlog-and-adr/adrs":
                 self._send(200, app.adrs)
-            elif method == "POST" and path == "/api/adrs":
+            elif method == "POST" and path == "/api/projects/backlog-and-adr/adrs":
                 body = self._body()
                 adr = app.add_adr(body["title"])
                 adr.update(context=body["context"], decision=body["decision"])
                 self._send(201, adr)
-            elif path.startswith("/api/adrs/"):
-                self._adr(method, int(path.removeprefix("/api/adrs/")))
+            elif path.startswith("/api/projects/backlog-and-adr/adrs/"):
+                self._adr(method, int(path.removeprefix("/api/projects/backlog-and-adr/adrs/")))
             else:
                 self._send(404, {"detail": "Ei löydy"})
 
@@ -170,7 +170,7 @@ def test_first_run_creates_smoke_adr_and_removes_story(base_url: str, app: FakeA
     assert COMMIT in app.adrs[0]["context"]
     assert app.stories == {}, "savutestin tarina jäi testikäyttäjien dataan"
     created = [path for method, path, _ in app.requests if method == "POST"]
-    assert "/api/stories" in created
+    assert "/api/projects/backlog-and-adr/stories" in created
 
 
 def test_every_request_carries_the_token(base_url: str, app: FakeApp) -> None:

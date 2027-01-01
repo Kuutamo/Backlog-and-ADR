@@ -13,6 +13,8 @@ import type { StoryStatus } from "./storyStatus";
  */
 export interface StoryRead {
   id: string;
+  /** Projekti, johon tarina kuuluu (P-02). */
+  project_id: string;
   title: string;
   description: string | null;
   status: StoryStatus;

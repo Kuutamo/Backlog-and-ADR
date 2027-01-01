@@ -17,8 +17,9 @@ from api.backlog.models import (
 from api.backlog.schemas import StoryCreate, StoryUpdate
 
 
-def create_story(session: Session, data: StoryCreate) -> Story:
+def create_story(session: Session, project_id: uuid.UUID, data: StoryCreate) -> Story:
     story = Story(
+        project_id=project_id,
         title=data.title,
         description=data.description,
         priority=data.priority,
@@ -36,6 +37,7 @@ def create_story(session: Session, data: StoryCreate) -> Story:
 
 def list_stories(
     session: Session,
+    project_id: uuid.UUID,
     priorities: Sequence[StoryPriority] | None = None,
     sort: StorySort = StorySort.PRIORITY,
 ) -> Sequence[Story]:
@@ -59,14 +61,18 @@ def list_stories(
             value=Story.priority,
             else_=len(PRIORITY_ORDER),
         )
-    query = select(Story).order_by(order, Story.created_at.desc())
+    query = (
+        select(Story).where(Story.project_id == project_id).order_by(order, Story.created_at.desc())
+    )
     if priorities:
         query = query.where(Story.priority.in_(priorities))
     return session.scalars(query).all()
 
 
-def get_story(session: Session, story_id: uuid.UUID) -> Story | None:
-    return session.get(Story, story_id)
+def get_story(session: Session, project_id: uuid.UUID, story_id: uuid.UUID) -> Story | None:
+    """Tarina vain, jos se kuuluu annettuun projektiin (ADR-017)."""
+    story = session.get(Story, story_id)
+    return story if story is not None and story.project_id == project_id else None
 
 
 def update_story(session: Session, story: Story, data: StoryUpdate) -> Story:

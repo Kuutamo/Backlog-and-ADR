@@ -28,6 +28,23 @@ def get_project_or_404(key: str, session: SessionDep) -> Project:
 
 ProjectDep = Annotated[Project, Depends(get_project_or_404)]
 
+ARCHIVED: dict[int | str, dict[str, Any]] = {
+    409: {"description": "Projekti on arkistoitu, joten siihen ei voi lisätä sisältöä"}
+}
+
+
+def get_active_project(project: ProjectDep) -> Project:
+    """Projekti, johon voi lisätä sisältöä. Arkistoitu projekti on vain luettavissa (ADR-017)."""
+    if project.archived:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Arkistoituun projektiin ei voi lisätä sisältöä",
+        )
+    return project
+
+
+ActiveProjectDep = Annotated[Project, Depends(get_active_project)]
+
 
 @router.post(
     "", response_model=ProjectRead, status_code=status.HTTP_201_CREATED, responses=CONFLICT

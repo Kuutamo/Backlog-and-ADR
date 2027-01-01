@@ -94,9 +94,11 @@ def _wait_until_ready(
 
 def _check_story(client: _Client, commit: str, log: list[str]) -> None:
     title = f"{SMOKE_PREFIX} {commit}"
-    story = client.json("POST", "/api/stories", {"title": title}, expected=201)
+    story = client.json(
+        "POST", "/api/projects/backlog-and-adr/stories", {"title": title}, expected=201
+    )
     try:
-        stories = client.json("GET", "/api/stories")
+        stories = client.json("GET", "/api/projects/backlog-and-adr/stories")
         if not any(item.get("id") == story["id"] for item in stories):
             raise SmokeTestError(f"Tallennettu tarina '{title}' ei löydy tarinalistasta")
         log.append(f"OK: tarina '{title}' tallentui")
@@ -104,30 +106,32 @@ def _check_story(client: _Client, commit: str, log: list[str]) -> None:
         # Siivotaan, mutta alkuperäinen virhe näytetään, vaikka poisto epäonnistuisi.
         _delete_story_quietly(client, story["id"])
         raise
-    client.json("DELETE", f"/api/stories/{story['id']}", expected=204)
+    client.json("DELETE", f"/api/projects/backlog-and-adr/stories/{story['id']}", expected=204)
     log.append("OK: savutestin tarina poistettu")
 
 
 def _delete_story_quietly(client: _Client, story_id: str) -> None:
     with contextlib.suppress(OSError):
-        client.request("DELETE", f"/api/stories/{story_id}")
+        client.request("DELETE", f"/api/projects/backlog-and-adr/stories/{story_id}")
 
 
 def _check_adr(client: _Client, commit: str, log: list[str]) -> None:
     context = f"Savutesti julkaisulle {commit}. Älä muokkaa: julkaisu päivittää tämän."
-    adrs = client.json("GET", "/api/adrs")
+    adrs = client.json("GET", "/api/projects/backlog-and-adr/adrs")
     existing = [a for a in adrs if a["title"] == SMOKE_ADR_TITLE and a["status"] == "proposed"]
     if existing:
         number = existing[0]["number"]
-        client.json("PATCH", f"/api/adrs/{number}", {"context": context})
+        client.json("PATCH", f"/api/projects/backlog-and-adr/adrs/{number}", {"context": context})
     else:
         body = {
             "title": SMOKE_ADR_TITLE,
             "context": context,
             "decision": "Julkaisun savutesti tallentaa ja lukee tämän ADR:n (D-11).",
         }
-        number = client.json("POST", "/api/adrs", body, expected=201)["number"]
-    saved = client.json("GET", f"/api/adrs/{number}")
+        number = client.json("POST", "/api/projects/backlog-and-adr/adrs", body, expected=201)[
+            "number"
+        ]
+    saved = client.json("GET", f"/api/projects/backlog-and-adr/adrs/{number}")
     if saved["context"] != context:
         raise SmokeTestError(f"ADR {saved['identifier']}: muokkaus ei tallentunut")
     log.append(f"OK: {saved['identifier']} '{SMOKE_ADR_TITLE}' tallentui")

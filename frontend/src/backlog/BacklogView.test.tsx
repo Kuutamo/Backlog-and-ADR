@@ -7,6 +7,7 @@ import { BacklogView } from "./BacklogView";
 function story(overrides: Partial<Story>): Story {
   return {
     id: "1",
+    project_id: "00000000-0000-4000-8000-000000000001",
     title: "Tarina",
     description: null,
     status: "backlog",
@@ -97,7 +98,7 @@ describe("BacklogView", () => {
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent("Uusi");
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories",
+      "/api/projects/backlog-and-adr/stories",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ title: "Uusi", description: "Kuvaus" }),
@@ -128,7 +129,7 @@ describe("BacklogView", () => {
     await user.selectOptions(select, "Työn alla");
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/7",
+      "/api/projects/backlog-and-adr/stories/7",
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ status: "in_progress" }) }),
     );
     expect(await screen.findByLabelText("Tila: Kanban")).toHaveDisplayValue("Työn alla");
@@ -153,7 +154,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Tallenna" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/7",
+      "/api/projects/backlog-and-adr/stories/7",
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({ title: "Uusi", description: null }),
@@ -206,7 +207,7 @@ describe("BacklogView", () => {
     await user.click(within(confirmation).getByRole("button", { name: "Poista pysyvästi" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/2",
+      "/api/projects/backlog-and-adr/stories/2",
       expect.objectContaining({ method: "DELETE" }),
     );
     expect(await screen.findAllByRole("listitem")).toHaveLength(1);
@@ -277,7 +278,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories",
+      "/api/projects/backlog-and-adr/stories",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ title: "Uusi", acceptance_criteria: ["Eka", "Toka"] }),
@@ -311,7 +312,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Tallenna" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/7",
+      "/api/projects/backlog-and-adr/stories/7",
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({
@@ -359,7 +360,7 @@ describe("BacklogView", () => {
     await user.selectOptions(await screen.findByLabelText("Prioriteetti: Nousija"), "Must");
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/2",
+      "/api/projects/backlog-and-adr/stories/2",
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ priority: "must" }) }),
     );
     await screen.findByDisplayValue("Must");
@@ -383,7 +384,7 @@ describe("BacklogView", () => {
     );
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/1",
+      "/api/projects/backlog-and-adr/stories/1",
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ priority: null }) }),
     );
     expect(await screen.findByLabelText("Prioriteetti: Tarina")).toHaveDisplayValue(
@@ -412,7 +413,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories",
+      "/api/projects/backlog-and-adr/stories",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ title: "Should", priority: "should" }),
@@ -510,7 +511,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories",
+      "/api/projects/backlog-and-adr/stories",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({
@@ -565,7 +566,7 @@ describe("BacklogView", () => {
     await user.click(within(form).getByRole("button", { name: "Tallenna" }));
 
     expect(fetchMock).toHaveBeenLastCalledWith(
-      "/api/stories/1",
+      "/api/projects/backlog-and-adr/stories/1",
       expect.objectContaining({
         method: "PATCH",
         body: JSON.stringify({

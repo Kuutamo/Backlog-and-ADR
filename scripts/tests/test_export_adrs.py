@@ -132,13 +132,15 @@ def test_export_replaces_file_of_renamed_adr_and_keeps_other_files(tmp_path: Pat
 
 
 class _FakeApi(BaseHTTPRequestHandler):
-    adrs: list[AdrData] = []
+    # Projektin tunniste → sen ADR:t (ADR-017).
+    adrs: dict[str, list[AdrData]] = {}
 
     def _handle_get(self) -> None:
-        if self.path != "/adrs":
+        project = self.path.removeprefix("/projects/").removesuffix("/adrs")
+        if not self.path.startswith("/projects/") or project not in self.adrs:
             self.send_error(404)
             return
-        body = json.dumps(self.adrs).encode()
+        body = json.dumps(self.adrs[project]).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -157,7 +159,10 @@ for _method, _handler in (("GET", _FakeApi._handle_get),):
 @pytest.fixture
 def api_url() -> Iterator[str]:
     # Rajapinta palauttaa ADR:t järjestyksessä, jota vienti ei saa olettaa.
-    _FakeApi.adrs = [make_adr(number=2, title="Lisenssi"), make_adr()]
+    _FakeApi.adrs = {
+        "backlog-and-adr": [make_adr(number=2, title="Lisenssi"), make_adr()],
+        "uto": [make_adr(title="Taistelujärjestelmä")],
+    }
     server = HTTPServer(("127.0.0.1", 0), _FakeApi)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -183,6 +188,23 @@ def test_main_exports_from_api_to_given_directory(
         "0002-lisenssi.md",
     ]
     assert "2 ADR:ää" in capsys.readouterr().out
+
+
+def test_main_exports_given_project(api_url: str, tmp_path: Path) -> None:
+    """ADR:t numeroidaan projekteittain, joten vienti tehdään yhdestä projektista (ADR-017)."""
+    status = main(["--url", api_url, "--project", "uto", "--out", str(tmp_path)])
+
+    assert status == 0
+    assert [path.name for path in tmp_path.iterdir()] == ["0001-taistelujarjestelma.md"]
+
+
+def test_main_reports_unknown_project(
+    api_url: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    status = main(["--url", api_url, "--project", "ei-ole", "--out", str(tmp_path)])
+
+    assert status == 1
+    assert "projektin ei-ole" in capsys.readouterr().err
 
 
 def test_main_reports_unreachable_api(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

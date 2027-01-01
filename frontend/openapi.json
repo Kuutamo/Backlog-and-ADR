@@ -244,12 +244,23 @@
         }
       }
     },
-    "/stories": {
+    "/projects/{key}/stories": {
       "post": {
         "tags": ["backlog"],
         "summary": "Create Story",
-        "description": "Lisää uuden käyttäjätarinan (B-01).",
-        "operationId": "create_story_stories_post",
+        "description": "Lisää projektiin uuden käyttäjätarinan (B-01, P-02).",
+        "operationId": "create_story_projects__key__stories_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -271,6 +282,12 @@
               }
             }
           },
+          "404": {
+            "description": "Projektia ei löydy"
+          },
+          "409": {
+            "description": "Projekti on arkistoitu, joten siihen ei voi lisätä sisältöä"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -287,8 +304,17 @@
         "tags": ["backlog"],
         "summary": "List Stories",
         "description": "Listaa tarinat valitussa järjestyksessä, saman arvon sisällä uusin ensin.\n\nOletuksena prioriteetin mukaan (Must ensin, priorisoimattomat viimeisenä, B-04).",
-        "operationId": "list_stories_stories_get",
+        "operationId": "list_stories_projects__key__stories_get",
         "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
           {
             "name": "priority",
             "in": "query",
@@ -332,10 +358,13 @@
                   "items": {
                     "$ref": "#/components/schemas/StoryRead"
                   },
-                  "title": "Response List Stories Stories Get"
+                  "title": "Response List Stories Projects  Key  Stories Get"
                 }
               }
             }
+          },
+          "404": {
+            "description": "Projektia ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -350,12 +379,12 @@
         }
       }
     },
-    "/stories/{story_id}": {
+    "/projects/{key}/stories/{story_id}": {
       "patch": {
         "tags": ["backlog"],
         "summary": "Update Story",
         "description": "Muokkaa tarinan otsikkoa, kuvausta tai tilaa (B-02, B-05).",
-        "operationId": "update_story_stories__story_id__patch",
+        "operationId": "update_story_projects__key__stories__story_id__patch",
         "parameters": [
           {
             "name": "story_id",
@@ -365,6 +394,15 @@
               "type": "string",
               "format": "uuid",
               "title": "Story Id"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
             }
           }
         ],
@@ -390,7 +428,7 @@
             }
           },
           "404": {
-            "description": "Tarinaa ei löydy"
+            "description": "Projektia tai tarinaa ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -408,7 +446,7 @@
         "tags": ["backlog"],
         "summary": "Delete Story",
         "description": "Poistaa tarinan pysyvästi (B-02). Vahvistus kysytään käyttöliittymässä.",
-        "operationId": "delete_story_stories__story_id__delete",
+        "operationId": "delete_story_projects__key__stories__story_id__delete",
         "parameters": [
           {
             "name": "story_id",
@@ -419,6 +457,15 @@
               "format": "uuid",
               "title": "Story Id"
             }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
           }
         ],
         "responses": {
@@ -426,7 +473,7 @@
             "description": "Successful Response"
           },
           "404": {
-            "description": "Tarinaa ei löydy"
+            "description": "Projektia tai tarinaa ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -441,12 +488,23 @@
         }
       }
     },
-    "/adrs": {
+    "/projects/{key}/adrs": {
       "post": {
         "tags": ["adr"],
         "summary": "Create Adr",
-        "description": "Luo ADR:n vakiopohjalla ja antaa sille seuraavan numeron (A-01).",
-        "operationId": "create_adr_adrs_post",
+        "description": "Luo ADR:n vakiopohjalla ja antaa sille projektin seuraavan numeron (A-01, ADR-017).",
+        "operationId": "create_adr_projects__key__adrs_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -468,6 +526,12 @@
               }
             }
           },
+          "404": {
+            "description": "Projektia tai ADR:ää ei löydy"
+          },
+          "409": {
+            "description": "Projekti on arkistoitu, joten siihen ei voi lisätä sisältöä"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -484,8 +548,17 @@
         "tags": ["adr"],
         "summary": "List Adrs",
         "description": "Listaa ADR:t numerojärjestyksessä. Hakuehdot yhdistetään (A-04).",
-        "operationId": "list_adrs_adrs_get",
+        "operationId": "list_adrs_projects__key__adrs_get",
         "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
           {
             "name": "q",
             "in": "query",
@@ -553,10 +626,13 @@
                   "items": {
                     "$ref": "#/components/schemas/AdrRead"
                   },
-                  "title": "Response List Adrs Adrs Get"
+                  "title": "Response List Adrs Projects  Key  Adrs Get"
                 }
               }
             }
+          },
+          "404": {
+            "description": "Projektia tai ADR:ää ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -571,12 +647,12 @@
         }
       }
     },
-    "/adrs/{number}": {
+    "/projects/{key}/adrs/{number}": {
       "get": {
         "tags": ["adr"],
         "summary": "Get Adr",
-        "description": "Hakee yhden ADR:n numerolla.",
-        "operationId": "get_adr_adrs__number__get",
+        "description": "Hakee projektin ADR:n numerolla.",
+        "operationId": "get_adr_projects__key__adrs__number__get",
         "parameters": [
           {
             "name": "number",
@@ -585,6 +661,15 @@
             "schema": {
               "type": "integer",
               "title": "Number"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
             }
           }
         ],
@@ -600,7 +685,7 @@
             }
           },
           "404": {
-            "description": "Ei löydy"
+            "description": "Projektia tai ADR:ää ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -618,7 +703,7 @@
         "tags": ["adr"],
         "summary": "Update Adr",
         "description": "Muokkaa ehdotetun ADR:n sisältöä (ADR-007).",
-        "operationId": "update_adr_adrs__number__patch",
+        "operationId": "update_adr_projects__key__adrs__number__patch",
         "parameters": [
           {
             "name": "number",
@@ -627,6 +712,15 @@
             "schema": {
               "type": "integer",
               "title": "Number"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
             }
           }
         ],
@@ -652,7 +746,7 @@
             }
           },
           "404": {
-            "description": "Ei löydy"
+            "description": "Projektia tai ADR:ää ei löydy"
           },
           "409": {
             "description": "Ei sallittu ADR:n nykyisessä tilassa"
@@ -670,12 +764,12 @@
         }
       }
     },
-    "/adrs/{number}/tags": {
+    "/projects/{key}/adrs/{number}/tags": {
       "put": {
         "tags": ["adr"],
         "summary": "Change Tags",
         "description": "Vaihtaa ADR:n tagit. Sallittu kaikissa tiloissa (A-04, ADR-015).",
-        "operationId": "change_tags_adrs__number__tags_put",
+        "operationId": "change_tags_projects__key__adrs__number__tags_put",
         "parameters": [
           {
             "name": "number",
@@ -684,6 +778,15 @@
             "schema": {
               "type": "integer",
               "title": "Number"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
             }
           }
         ],
@@ -709,7 +812,7 @@
             }
           },
           "404": {
-            "description": "Ei löydy"
+            "description": "Projektia tai ADR:ää ei löydy"
           },
           "422": {
             "description": "Validation Error",
@@ -724,12 +827,12 @@
         }
       }
     },
-    "/adrs/{number}/status": {
+    "/projects/{key}/adrs/{number}/status": {
       "put": {
         "tags": ["adr"],
         "summary": "Change Status",
         "description": "Vaihtaa ADR:n tilan ja tallentaa vaihtohetken (A-02, ADR-007).",
-        "operationId": "change_status_adrs__number__status_put",
+        "operationId": "change_status_projects__key__adrs__number__status_put",
         "parameters": [
           {
             "name": "number",
@@ -738,6 +841,15 @@
             "schema": {
               "type": "integer",
               "title": "Number"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
             }
           }
         ],
@@ -763,7 +875,7 @@
             }
           },
           "404": {
-            "description": "Ei löydy"
+            "description": "Projektia tai ADR:ää ei löydy"
           },
           "409": {
             "description": "Ei sallittu ADR:n nykyisessä tilassa"
@@ -874,9 +986,16 @@
             "format": "uuid",
             "title": "Id"
           },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id",
+            "description": "Projekti, johon ADR kuuluu (P-02)."
+          },
           "number": {
             "type": "integer",
-            "title": "Number"
+            "title": "Number",
+            "description": "Juokseva numero projektin sisällä (ADR-017)."
           },
           "title": {
             "type": "string",
@@ -962,6 +1081,7 @@
         "type": "object",
         "required": [
           "id",
+          "project_id",
           "number",
           "title",
           "context",
@@ -1366,6 +1486,12 @@
             "format": "uuid",
             "title": "Id"
           },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id",
+            "description": "Projekti, johon tarina kuuluu (P-02)."
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -1466,6 +1592,7 @@
         "type": "object",
         "required": [
           "id",
+          "project_id",
           "title",
           "description",
           "status",

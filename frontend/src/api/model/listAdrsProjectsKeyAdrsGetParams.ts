@@ -7,7 +7,7 @@
  */
 import type { AdrStatus } from "./adrStatus";
 
-export type ListAdrsAdrsGetParams = {
+export type ListAdrsProjectsKeyAdrsGetParams = {
   /**
    * Hakusanat. Jokaisen on löydyttävä otsikosta tai sisällöstä.
    * @maxLength 200

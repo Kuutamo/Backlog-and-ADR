@@ -4,11 +4,24 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship, remote
 
 from api.db import Base
+from api.projects.models import DEFAULT_PROJECT_ID
 
 TITLE_MAX_LENGTH = 200
 TAG_MAX_LENGTH = 50
@@ -39,10 +52,25 @@ class Adr(Base):
         CheckConstraint(
             "(status = 'superseded') = (superseded_by IS NOT NULL)", name="ck_adrs_superseded_by"
         ),
+        # Samat rajoitteet ja nimet kuin migraatiossa 0009: numero yksilöi ADR:n projektin sisällä,
+        # ja korvaava ADR on samasta projektista (ADR-017).
+        UniqueConstraint("project_id", "number", name="uq_adrs_project_number"),
+        ForeignKeyConstraint(
+            ["project_id", "superseded_by"],
+            ["adrs.project_id", "adrs.number"],
+            name="fk_adrs_superseded_by",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    number: Mapped[int] = mapped_column(Integer, unique=True)
+    # Projekti, johon ADR kuuluu (P-02, ADR-017). Oletusarvo on edellisen version tallennuksia
+    # varten (migraatio 0009).
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", name="fk_adrs_project"),
+        index=True,
+        server_default=text(f"'{DEFAULT_PROJECT_ID}'::uuid"),
+    )
+    number: Mapped[int] = mapped_column(Integer)
     title: Mapped[str] = mapped_column(String(TITLE_MAX_LENGTH))
     context: Mapped[str] = mapped_column(Text)
     decision: Mapped[str] = mapped_column(Text)
@@ -63,13 +91,17 @@ class Adr(Base):
     status_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
     )
-    superseded_by: Mapped[int | None] = mapped_column(
-        ForeignKey("adrs.number", name="fk_adrs_superseded_by")
-    )
+    superseded_by: Mapped[int | None] = mapped_column(Integer)
     # Korvauslinkin toinen suunta luetaan samasta viiteavaimesta, joten suunnat eivät voi
-    # olla ristiriidassa (A-03).
+    # olla ristiriidassa (A-03). Vain saman projektin ADR:t (ADR-017).
     superseded_adrs: Mapped[list["Adr"]] = relationship(
-        lazy="selectin", order_by=lambda: Adr.number, viewonly=True
+        primaryjoin=lambda: (
+            (Adr.project_id == remote(Adr.project_id))
+            & (Adr.number == foreign(remote(Adr.superseded_by)))
+        ),
+        lazy="selectin",
+        order_by=lambda: Adr.number,
+        viewonly=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.clock_timestamp()
