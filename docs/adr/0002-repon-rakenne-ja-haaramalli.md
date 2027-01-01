@@ -1,6 +1,6 @@
 # ADR-002: Repon rakenne ja haaramalli
 
-- **Tila:** Ehdotettu
+- **Tila:** Hyväksytty (2027-01-01)
 - **Päivämäärä:** 2026-11-22
 
 ## Konteksti
