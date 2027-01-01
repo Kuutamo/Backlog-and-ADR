@@ -35,10 +35,23 @@ def engine(database_url: str) -> Iterator[Engine]:
     engine.dispose()
 
 
+# Migraation luoma oletusprojekti (P-01, ADR-017). Se jätetään paikalleen ja palautetaan
+# alkutilaan, jotta testit näkevät saman lähtötilanteen kuin uusi asennus.
+RESET_PROJECTS = (
+    text("DELETE FROM projects WHERE key <> 'backlog-and-adr'"),
+    text(
+        "UPDATE projects SET name = 'Backlog-and-ADR', description = NULL, archived_at = NULL "
+        "WHERE key = 'backlog-and-adr'"
+    ),
+)
+
+
 @pytest.fixture
 def session_factory(engine: Engine) -> sessionmaker[Session]:
     with engine.begin() as connection:
         connection.execute(text("TRUNCATE TABLE acceptance_criteria, stories, adrs"))
+        for statement in RESET_PROJECTS:
+            connection.execute(statement)
     return sessionmaker(bind=engine)
 
 

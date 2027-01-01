@@ -9,11 +9,14 @@ import api.adr.models  # noqa: F401  (rekisteröi mallit Base.metadataan)
 import api.backlog.models  # noqa: F401
 from api.config import get_settings
 from api.db import Base
+from api.projects.models import Project
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
+# Mallit rekisteröityvät Base.metadataan, kun ne importataan.
+REGISTERED_MODELS = (Project,)
 target_metadata = Base.metadata
 
 
