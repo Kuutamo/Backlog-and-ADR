@@ -49,6 +49,17 @@ Migraatiot ajetaan backendin kuvalla ennen uuden version käyttöönottoa: `alem
 
 Testiympäristö pystytetään Google Cloudiin: Cloud Run, Cloud SQL ja kirjautuminen IAP:llä ([ADR-012](docs/adr/0012-julkaisualusta-google-cloud.md)). Projektin kertaluonteinen perustaminen: [docs/julkaisu/gcp-alustus.md](docs/julkaisu/gcp-alustus.md). Jokainen merge päähaaraan julkaistaan automaattisesti, kun CI on vihreä ([ADR-014](docs/adr/0014-automaattinen-julkaisu.md)). Julkaisu ajaa savutestin IAP:n läpi ja palauttaa epäonnistuessa edellisen version ([ADR-013](docs/adr/0013-julkaisun-savutesti-iapn-lapi.md)). Julkaisu, testikäyttäjät ja ylläpito: [docs/julkaisu/testiymparisto.md](docs/julkaisu/testiymparisto.md).
 
+## ADR:ien vienti Markdowniksi
+
+Sovellukseen tallennetut ADR:t saa Markdown-tiedostoiksi, yhden tiedoston jokaista ADR:ää kohden (`0001-otsikko.md`, sama muoto kuin `docs/adr/`). Skripti lukee ADR:t rajapinnasta, joten backendin pitää olla käynnissä (`make dev`).
+
+```bash
+make export-adrs                                  # kansioon adr-vienti/
+make export-adrs URL=http://localhost:8000 OUT=docs/adr
+```
+
+Jos ADR:n otsikko on muuttunut, saman numeron vanha tiedosto korvataan. Muihin kansion tiedostoihin skripti ei koske.
+
 ## Työskentelytapa
 
 1. Tarina valitaan Notionin backlogista ja siirretään tilaan "Työn alla".
