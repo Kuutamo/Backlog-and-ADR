@@ -10,8 +10,18 @@ import type { StoryStatus } from "./storyStatus";
 
 /**
  * Tarinan muutokset (B-02). Vain annetut kentät muuttuvat.
+ *
+ * WSJF-pisteen voi tyhjentää null-arvolla (B-06).
  */
 export interface StoryUpdate {
+  /** Liiketoiminta-arvo (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  business_value?: number | null;
+  /** Aikakriittisyys (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  time_criticality?: number | null;
+  /** Riskin pieneneminen tai mahdollisuus (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  risk_reduction?: number | null;
+  /** Työmäärä (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  job_size?: number | null;
   title?: string | null;
   /** Uusi kuvaus. Tyhjä tai null poistaa kuvauksen. */
   description?: string | null;

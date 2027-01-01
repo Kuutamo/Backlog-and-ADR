@@ -19,6 +19,7 @@ export * from "./listStoriesStoriesGetParams";
 export * from "./storyCreate";
 export * from "./storyPriority";
 export * from "./storyRead";
+export * from "./storySort";
 export * from "./storyStatus";
 export * from "./storyUpdate";
 export * from "./validationError";

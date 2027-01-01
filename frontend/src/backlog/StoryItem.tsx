@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import {
   deleteStory,
+  formatWsjf,
   type Story,
   STORY_PRIORITIES,
   STORY_STATUSES,
@@ -9,8 +10,12 @@ import {
   type StoryStatus,
   UNPRIORITIZED_LABEL,
   updateStory,
+  WSJF_FIELDS,
+  type WsjfScores,
+  wsjfScores,
 } from "../api/stories";
 import { cleanCriteria, CriteriaFields, toCriteriaRows } from "./CriteriaFields";
+import { WsjfFields } from "./WsjfFields";
 
 interface Props {
   story: Story;
@@ -20,12 +25,13 @@ interface Props {
 
 type Mode = "view" | "edit" | "confirm-delete";
 
-/** Yksi backlogin tarina: tila, prioriteetti, muokkaus, poisto ja kriteerit (B-02–B-05). */
+/** Yksi backlogin tarina: tila, prioriteetti, WSJF, muokkaus, poisto ja kriteerit (B-02–B-06). */
 export function StoryItem({ story, onUpdated, onDeleted }: Props) {
   const [mode, setMode] = useState<Mode>("view");
   const [title, setTitle] = useState(story.title);
   const [description, setDescription] = useState(story.description ?? "");
   const [criteria, setCriteria] = useState<string[]>(toCriteriaRows(story.acceptance_criteria));
+  const [scores, setScores] = useState<WsjfScores>(wsjfScores(story));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,6 +64,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
     setTitle(story.title);
     setDescription(story.description ?? "");
     setCriteria(toCriteriaRows(story.acceptance_criteria));
+    setScores(wsjfScores(story));
     setError(null);
     setMode("edit");
   }
@@ -73,10 +80,18 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
       const trimmedDescription = description.trim();
       const cleanedCriteria = cleanCriteria(criteria);
       const criteriaChanged = !sameCriteria(cleanedCriteria, story.acceptance_criteria);
+      // Vain muuttuneet pisteet lähetetään (B-06).
+      const changedScores = Object.fromEntries(
+        WSJF_FIELDS.filter(({ field }) => scores[field] !== story[field]).map(({ field }) => [
+          field,
+          scores[field],
+        ]),
+      );
       onUpdated(
         await updateStory(story.id, {
           title: trimmedTitle,
           description: trimmedDescription || null,
+          ...changedScores,
           ...(criteriaChanged ? { acceptance_criteria: cleanedCriteria } : {}),
         }),
       );
@@ -109,6 +124,7 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
+          <WsjfFields idPrefix={`story-${story.id}`} scores={scores} onChange={setScores} />
           <CriteriaFields idPrefix={`story-${story.id}`} rows={criteria} onChange={setCriteria} />
           <button type="submit" disabled={busy}>
             Tallenna
@@ -126,6 +142,9 @@ export function StoryItem({ story, onUpdated, onDeleted }: Props) {
     <li>
       <strong>{story.title}</strong>
       {story.description && <p>{story.description}</p>}
+      <p role="note" aria-label={`WSJF: ${story.title}`}>
+        WSJF {formatWsjf(story.wsjf)}
+      </p>
       {story.acceptance_criteria.length > 0 && (
         <ol aria-label={`Hyväksymiskriteerit: ${story.title}`}>
           {story.acceptance_criteria.map((criterion, index) => (

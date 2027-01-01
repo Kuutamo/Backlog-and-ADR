@@ -6,8 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { StoryPriority } from "./storyPriority";
+import type { StorySort } from "./storySort";
 
 export type ListStoriesStoriesGetParams = {
   /** Näytä vain nämä prioriteetit. Parametrin voi antaa useita kertoja. */
   priority?: StoryPriority[] | null;
+  /** Järjestys: priority (Must ensin, B-04) tai wsjf (suurin WSJF ensin, pisteyttämättömät viimeisenä, B-06). */
+  sort?: StorySort;
 };

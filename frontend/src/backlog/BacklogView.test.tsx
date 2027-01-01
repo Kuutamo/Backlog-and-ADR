@@ -12,6 +12,11 @@ function story(overrides: Partial<Story>): Story {
     status: "backlog",
     priority: null,
     acceptance_criteria: [],
+    business_value: null,
+    time_criticality: null,
+    risk_reduction: null,
+    job_size: null,
+    wsjf: null,
     created_at: "2026-11-22T10:00:00Z",
     ...overrides,
   };
@@ -461,5 +466,166 @@ describe("BacklogView", () => {
     await user.selectOptions(screen.getByLabelText("Suodata prioriteetilla"), "Could");
 
     expect(screen.getByText("Valitulla prioriteetilla ei ole tarinoita.")).toBeInTheDocument();
+  });
+
+  it("näyttää tarinan WSJF:n ja kertoo, jos tarinaa ei ole pisteytetty (B-06)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        story({ id: "1", title: "Pisteytetty", wsjf: 0.77 }),
+        story({ id: "2", title: "Ilman" }),
+      ]),
+    );
+
+    render(<BacklogView />);
+
+    expect(await screen.findByLabelText("WSJF: Pisteytetty")).toHaveTextContent("WSJF 0,77");
+    expect(screen.getByLabelText("WSJF: Ilman")).toHaveTextContent("WSJF ei pisteytetty");
+  });
+
+  it("uudelle tarinalle syötetään WSJF:n osatekijät (B-06)", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([])).mockResolvedValueOnce(
+      jsonResponse(
+        story({
+          id: "1",
+          title: "Uusi",
+          business_value: 8,
+          time_criticality: 5,
+          risk_reduction: 3,
+          job_size: 2,
+          wsjf: 8,
+        }),
+        201,
+      ),
+    );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Backlogissa ei ole vielä tarinoita.");
+    const form = screen.getByRole("form", { name: "Uusi tarina" });
+
+    await user.type(within(form).getByLabelText("Otsikko"), "Uusi");
+    await user.selectOptions(within(form).getByLabelText("Liiketoiminta-arvo"), "8");
+    await user.selectOptions(within(form).getByLabelText("Aikakriittisyys"), "5");
+    await user.selectOptions(within(form).getByLabelText("Riskin pieneneminen"), "3");
+    await user.selectOptions(within(form).getByLabelText("Työmäärä"), "2");
+    await user.click(within(form).getByRole("button", { name: "Lisää tarina" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          title: "Uusi",
+          business_value: 8,
+          time_criticality: 5,
+          risk_reduction: 3,
+          job_size: 2,
+        }),
+      }),
+    );
+    expect(await screen.findByLabelText("WSJF: Uusi")).toHaveTextContent("WSJF 8");
+    expect(within(form).getByLabelText("Työmäärä")).toHaveDisplayValue("–");
+  });
+
+  it("WSJF-asteikko on muokattu Fibonacci (B-06)", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse([]));
+    render(<BacklogView />);
+    await screen.findByText("Backlogissa ei ole vielä tarinoita.");
+    const form = screen.getByRole("form", { name: "Uusi tarina" });
+
+    const options = within(within(form).getByLabelText("Työmäärä"))
+      .getAllByRole("option")
+      .map((option) => option.textContent);
+
+    expect(options).toEqual(["–", "1", "2", "3", "5", "8", "13", "20"]);
+  });
+
+  it("muokkauksessa muuttuneet WSJF-pisteet tallentuvat, ja pisteen voi tyhjentää (B-06)", async () => {
+    const scored = story({
+      id: "1",
+      title: "Tarina",
+      business_value: 8,
+      time_criticality: 5,
+      risk_reduction: 3,
+      job_size: 2,
+      wsjf: 8,
+    });
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([scored]))
+      .mockResolvedValueOnce(
+        jsonResponse({ ...scored, job_size: 13, risk_reduction: null, wsjf: null }),
+      );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+
+    await user.click(await screen.findByRole("button", { name: "Muokkaa: Tarina" }));
+    const form = screen.getByRole("form", { name: "Muokkaa tarinaa" });
+    expect(within(form).getByLabelText("Liiketoiminta-arvo")).toHaveDisplayValue("8");
+    await user.selectOptions(within(form).getByLabelText("Työmäärä"), "13");
+    await user.selectOptions(within(form).getByLabelText("Riskin pieneneminen"), "–");
+    await user.click(within(form).getByRole("button", { name: "Tallenna" }));
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/stories/1",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          title: "Tarina",
+          description: null,
+          risk_reduction: null,
+          job_size: 13,
+        }),
+      }),
+    );
+    expect(await screen.findByLabelText("WSJF: Tarina")).toHaveTextContent("WSJF ei pisteytetty");
+  });
+
+  it("listan voi järjestää WSJF:n mukaan, pisteyttämättömät viimeisenä (B-06)", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse([
+        story({ id: "1", title: "Must ilman", priority: "must" }),
+        story({ id: "2", title: "Could suuri", priority: "could", wsjf: 60 }),
+        story({ id: "3", title: "Should pieni", priority: "should", wsjf: 0.15 }),
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Must ilman");
+    const shownTitles = () =>
+      within(screen.getByRole("list", { name: "Tarinat" }))
+        .getAllByRole("strong")
+        .map((element) => element.textContent);
+
+    expect(shownTitles()).toEqual(["Must ilman", "Should pieni", "Could suuri"]);
+
+    await user.selectOptions(screen.getByLabelText("Järjestä"), "WSJF");
+    expect(shownTitles()).toEqual(["Could suuri", "Should pieni", "Must ilman"]);
+
+    await user.selectOptions(screen.getByLabelText("Järjestä"), "Prioriteetti");
+    expect(shownTitles()).toEqual(["Must ilman", "Should pieni", "Could suuri"]);
+  });
+
+  it("WSJF-järjestys säilyy, kun tarinan pisteet muuttuvat (B-06)", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse([
+          story({ id: "1", title: "Ensin", wsjf: 5 }),
+          story({ id: "2", title: "Nousija", wsjf: 1 }),
+        ]),
+      )
+      .mockResolvedValueOnce(jsonResponse(story({ id: "2", title: "Nousija", wsjf: 9 })));
+    const user = userEvent.setup();
+    render(<BacklogView />);
+    await screen.findByText("Nousija");
+    await user.selectOptions(screen.getByLabelText("Järjestä"), "WSJF");
+
+    await user.click(screen.getByRole("button", { name: "Muokkaa: Nousija" }));
+    await user.click(screen.getByRole("button", { name: "Tallenna" }));
+
+    await screen.findByLabelText("WSJF: Nousija");
+    expect(
+      within(screen.getByRole("list", { name: "Tarinat" }))
+        .getAllByRole("strong")
+        .map((element) => element.textContent),
+    ).toEqual(["Nousija", "Ensin"]);
   });
 });

@@ -2,11 +2,19 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+)
 
-from api.backlog.models import TITLE_MAX_LENGTH, StoryPriority, StoryStatus
+from api.backlog.models import TITLE_MAX_LENGTH, WSJF_SCALE, StoryPriority, StoryStatus
 
 Title = Annotated[
     str,
@@ -21,12 +29,41 @@ PRIORITY_DESCRIPTION = (
 )
 
 
+SCALE_TEXT = ", ".join(str(value) for value in WSJF_SCALE)
+
+
+def in_wsjf_scale(value: int) -> int:
+    if value not in WSJF_SCALE:
+        raise ValueError(f"Arvon pitää olla jokin seuraavista: {SCALE_TEXT}")
+    return value
+
+
+WsjfScore = Annotated[StrictInt, AfterValidator(in_wsjf_scale)]
+
+
+def wsjf_field(description: str) -> Any:
+    return Field(
+        default=None,
+        description=f"{description} (B-06). Muokattu Fibonacci: {SCALE_TEXT}. "
+        "null tarkoittaa, ettei arvoa ole annettu.",
+    )
+
+
+class WsjfScores(BaseModel):
+    """WSJF:n osatekijät (B-06). Kaikki ovat vapaaehtoisia."""
+
+    business_value: WsjfScore | None = wsjf_field("Liiketoiminta-arvo")
+    time_criticality: WsjfScore | None = wsjf_field("Aikakriittisyys")
+    risk_reduction: WsjfScore | None = wsjf_field("Riskin pieneneminen tai mahdollisuus")
+    job_size: WsjfScore | None = wsjf_field("Työmäärä")
+
+
 def clean_criteria(values: list[str]) -> list[str]:
     """Poistaa välilyönnit reunoilta ja ohittaa tyhjät kriteerit (B-03)."""
     return [stripped for value in values if (stripped := value.strip())]
 
 
-class StoryCreate(BaseModel):
+class StoryCreate(WsjfScores):
     """Uuden tarinan tiedot."""
 
     title: Title
@@ -43,8 +80,11 @@ class StoryCreate(BaseModel):
         return clean_criteria(values)
 
 
-class StoryUpdate(BaseModel):
-    """Tarinan muutokset (B-02). Vain annetut kentät muuttuvat."""
+class StoryUpdate(WsjfScores):
+    """Tarinan muutokset (B-02). Vain annetut kentät muuttuvat.
+
+    WSJF-pisteen voi tyhjentää null-arvolla (B-06).
+    """
 
     title: Title | None = None
     description: str | None = Field(
@@ -94,4 +134,12 @@ class StoryRead(BaseModel):
     status: StoryStatus
     priority: StoryPriority | None
     acceptance_criteria: list[str]
+    business_value: int | None
+    time_criticality: int | None
+    risk_reduction: int | None
+    job_size: int | None
+    wsjf: float | None = Field(
+        description="(Arvo + aikakriittisyys + riskin pieneneminen) / työmäärä kahden desimaalin "
+        "tarkkuudella. null, jos jokin osatekijä puuttuu (B-06)."
+    )
     created_at: datetime

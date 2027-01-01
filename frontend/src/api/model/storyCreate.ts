@@ -11,6 +11,14 @@ import type { StoryPriority } from "./storyPriority";
  * Uuden tarinan tiedot.
  */
 export interface StoryCreate {
+  /** Liiketoiminta-arvo (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  business_value?: number | null;
+  /** Aikakriittisyys (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  time_criticality?: number | null;
+  /** Riskin pieneneminen tai mahdollisuus (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  risk_reduction?: number | null;
+  /** Työmäärä (B-06). Muokattu Fibonacci: 1, 2, 3, 5, 8, 13, 20. null tarkoittaa, ettei arvoa ole annettu. */
+  job_size?: number | null;
   /**
    * Tarinan otsikko. Pakollinen, välilyönnit reunoilta poistetaan.
    * @minLength 1

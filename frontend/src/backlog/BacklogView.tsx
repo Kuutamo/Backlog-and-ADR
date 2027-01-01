@@ -2,15 +2,30 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import {
   createStory,
+  EMPTY_WSJF_SCORES,
   fetchStories,
   sortStories,
   type Story,
   STORY_PRIORITIES,
   type StoryPriority,
+  type StorySortMode,
   UNPRIORITIZED_LABEL,
+  WSJF_FIELDS,
+  type WsjfScores,
 } from "../api/stories";
 import { cleanCriteria, CriteriaFields } from "./CriteriaFields";
 import { StoryItem } from "./StoryItem";
+import { WsjfFields } from "./WsjfFields";
+
+/** Vain annetut pisteet lähetetään, jotta tyhjät kentät jäävät pois pyynnöstä (B-06). */
+function givenScores(scores: WsjfScores): Partial<WsjfScores> {
+  return Object.fromEntries(
+    WSJF_FIELDS.filter(({ field }) => scores[field] !== null).map(({ field }) => [
+      field,
+      scores[field],
+    ]),
+  );
+}
 
 /** Suodattimen arvo: kaikki, yksi prioriteetti tai priorisoimattomat (B-04). */
 type PriorityFilter = "all" | "none" | StoryPriority;
@@ -29,14 +44,16 @@ export function BacklogView() {
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<StoryPriority | "">("");
   const [criteria, setCriteria] = useState<string[]>([""]);
+  const [scores, setScores] = useState<WsjfScores>(EMPTY_WSJF_SCORES);
   const [filter, setFilter] = useState<PriorityFilter>("all");
+  const [sortMode, setSortMode] = useState<StorySortMode>("priority");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     fetchStories()
       .then((loaded) => {
-        if (!cancelled) setStories(sortStories(loaded));
+        if (!cancelled) setStories(loaded);
       })
       .catch((reason: unknown) => {
         if (!cancelled) setError(errorMessage(reason));
@@ -65,13 +82,15 @@ export function BacklogView() {
         title: trimmedTitle,
         ...(trimmedDescription ? { description: trimmedDescription } : {}),
         ...(priority ? { priority } : {}),
+        ...givenScores(scores),
         ...(cleanedCriteria.length > 0 ? { acceptance_criteria: cleanedCriteria } : {}),
       });
-      setStories((current) => sortStories([created, ...current]));
+      setStories((current) => [created, ...current]);
       setTitle("");
       setDescription("");
       setPriority("");
       setCriteria([""]);
+      setScores(EMPTY_WSJF_SCORES);
     } catch (reason) {
       setError(errorMessage(reason));
     } finally {
@@ -79,7 +98,11 @@ export function BacklogView() {
     }
   }
 
-  const visibleStories = stories.filter((story) => matchesFilter(story, filter));
+  // Järjestys lasketaan näytettäessä, jotta järjestyksen vaihto ja muutokset näkyvät heti.
+  const visibleStories = sortStories(
+    stories.filter((story) => matchesFilter(story, filter)),
+    sortMode,
+  );
 
   return (
     <section aria-labelledby="backlog-heading">
@@ -113,6 +136,7 @@ export function BacklogView() {
             </option>
           ))}
         </select>
+        <WsjfFields idPrefix="story-new" scores={scores} onChange={setScores} />
         <CriteriaFields idPrefix="story-new" rows={criteria} onChange={setCriteria} />
         <button type="submit" disabled={saving}>
           Lisää tarina
@@ -136,6 +160,16 @@ export function BacklogView() {
         <option value="none">{UNPRIORITIZED_LABEL}</option>
       </select>
 
+      <label htmlFor="story-sort">Järjestä</label>
+      <select
+        id="story-sort"
+        value={sortMode}
+        onChange={(event) => setSortMode(event.target.value as StorySortMode)}
+      >
+        <option value="priority">Prioriteetti</option>
+        <option value="wsjf">WSJF</option>
+      </select>
+
       {loading ? (
         <p>Ladataan tarinoita…</p>
       ) : stories.length === 0 ? (
@@ -150,7 +184,7 @@ export function BacklogView() {
               story={story}
               onUpdated={(updated) =>
                 setStories((current) =>
-                  sortStories(current.map((item) => (item.id === updated.id ? updated : item))),
+                  current.map((item) => (item.id === updated.id ? updated : item)),
                 )
               }
               onDeleted={(id) => setStories((current) => current.filter((item) => item.id !== id))}
