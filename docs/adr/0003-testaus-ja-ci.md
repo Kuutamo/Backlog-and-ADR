@@ -1,6 +1,6 @@
 # ADR-003: Testaus ja CI
 
-- **Tila:** Ehdotettu
+- **Tila:** Hyväksytty (2027-01-01)
 - **Päivämäärä:** 2026-11-22
 
 ## Konteksti

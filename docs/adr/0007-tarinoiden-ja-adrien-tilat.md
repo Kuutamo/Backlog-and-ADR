@@ -1,6 +1,6 @@
 # ADR-007: Tarinoiden ja ADR:ien tilat ja muokattavuus
 
-- **Tila:** Ehdotettu
+- **Tila:** Hyväksytty (2027-01-01)
 - **Päivämäärä:** 2026-12-01
 
 ## Konteksti
