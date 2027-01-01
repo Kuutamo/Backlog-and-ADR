@@ -1,4 +1,4 @@
-.PHONY: install dev db migrate api web types check check-python check-frontend check-types test smoke smoke-images up down
+.PHONY: install dev db migrate api web types export-adrs check check-python check-frontend check-types test smoke smoke-images up down
 
 GENERATED_TYPES := frontend/openapi.json frontend/src/api/model
 
@@ -31,6 +31,9 @@ down: ## Pysäytä konteista käynnistetty sovellus (tietokannan data säilyy)
 types: ## Generoi frontendin tyypit backendin OpenAPI-kuvauksesta (T-02)
 	uv run python -m api.openapi_export frontend/openapi.json
 	cd frontend && npm run generate:types
+
+export-adrs: ## Vie ADR:t Markdown-tiedostoiksi kansioon adr-vienti (A-05, vaatii käynnissä olevan backendin)
+	uv run export-adrs --url $(or $(URL),http://localhost:8000) --out $(or $(OUT),adr-vienti)
 
 check: check-python check-frontend check-types ## Aja samat tarkistukset kuin CI
 
